@@ -371,7 +371,8 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Into the Adventure!', videoId: '6RcWxVWiWLo' },
     },
     {
-        name: 'Cotton Rock With You',
+        name: 'Cotton Rock With You: Oriental Night Dreams',
+        alias: 'Cotton Rock With You',
         series: Series.Cotton,
         songSource: { songName: 'Castle Town_Ri', videoId: '476_qB1-Rfw' },
     },
