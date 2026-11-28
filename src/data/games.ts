@@ -371,6 +371,11 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Into the Adventure!', videoId: '6RcWxVWiWLo' },
     },
     {
+        name: 'Cotton Rock With You',
+        series: Series.Cotton,
+        songSource: { songName: 'Castle Town_Ri', videoId: '476_qB1-Rfw' },
+    },
+    {
         name: 'Crimzon Clover',
         songSource: [
             { songName: 'Cybernated City', videoId: 'GHQ1hlVD-5w' },
