@@ -904,7 +904,7 @@ export const gameEntries: GameEntry[] = [
         series: Series.Gradius,
         songSource: { songName: 'Sand Storm',
             arrangements: [
-                { source: 'Arcade', videoId: 'NyQzfqNIKTI' },
+                { source: 'Arcade', videoId: 'WXcYUbS56Ho' },
                 { source: 'Super Nintendo', videoId: 'd_w43Ew_-jI' },
             ],
         },
@@ -1915,7 +1915,7 @@ export const gameEntries: GameEntry[] = [
     {
         name: 'Salamander 2',
         series: Series.Gradius,
-        songSource: { songName: 'Silver Wings Again', videoId: 'Y0CFKk8WDTM' },
+        songSource: { songName: 'Silvery Wings Again', videoId: 'vc2tW1aXxNE' },
     },
     {
         name: 'Salamander III',
