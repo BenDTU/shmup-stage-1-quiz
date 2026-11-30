@@ -881,7 +881,7 @@ export const gameEntries: GameEntry[] = [
         series: Series.Gradius,
         songSource: { songName: 'Challenger 1985',
             arrangements: [
-                { source: 'Arcade', videoId: '-Fcpo6qCXMY' },
+                { source: 'Arcade', videoId: '6AwIIexPmLw' },
                 { source: 'NES', videoId: 'FGqnctiqTGQ' },
                 { source: 'PC Engine', videoId: 'zAEIApqtnTg' },
             ],
@@ -893,7 +893,7 @@ export const gameEntries: GameEntry[] = [
         sortName: 'Gradius 2',
         series: Series.Gradius,
         songSource: { songName: 'Burning Heat', arrangements: [
-            { source: 'Arcade', videoId: '76kJEPGvvMg' },
+            { source: 'Arcade', videoId: 'gDxLUmvFm34' },
             { source: 'NES', videoId: 'oXhHwtJxHno' },
             { source: 'Sharp X68000', videoId: 'kyc1UuYwiO8' },
         ] },
