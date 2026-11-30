@@ -54,4 +54,8 @@ jobs:
 
       - name: Run game data tests
         if: steps.changes.outputs.relevant == 'true'
+        env:
+          # YouTube Data API v3 key (enables the strict playability check; without it the test
+          # falls back to the weaker oEmbed check). Unavailable to PRs from forks.
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: yarn test

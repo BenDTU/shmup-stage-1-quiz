@@ -886,7 +886,7 @@ export const gameEntries: GameEntry[] = [
         series: Series.Gradius,
         songSource: { songName: 'Challenger 1985',
             arrangements: [
-                { source: 'Arcade', videoId: '-Fcpo6qCXMY' },
+                { source: 'Arcade', videoId: '6AwIIexPmLw' },
                 { source: 'NES', videoId: 'FGqnctiqTGQ' },
                 { source: 'PC Engine', videoId: 'zAEIApqtnTg' },
             ],
@@ -898,7 +898,7 @@ export const gameEntries: GameEntry[] = [
         sortName: 'Gradius 2',
         series: Series.Gradius,
         songSource: { songName: 'Burning Heat', arrangements: [
-            { source: 'Arcade', videoId: '76kJEPGvvMg' },
+            { source: 'Arcade', videoId: 'gDxLUmvFm34' },
             { source: 'NES', videoId: 'oXhHwtJxHno' },
             { source: 'Sharp X68000', videoId: 'kyc1UuYwiO8' },
         ] },
@@ -909,7 +909,7 @@ export const gameEntries: GameEntry[] = [
         series: Series.Gradius,
         songSource: { songName: 'Sand Storm',
             arrangements: [
-                { source: 'Arcade', videoId: 'NyQzfqNIKTI' },
+                { source: 'Arcade', videoId: 'WXcYUbS56Ho' },
                 { source: 'Super Nintendo', videoId: 'd_w43Ew_-jI' },
             ],
         },
@@ -1933,7 +1933,7 @@ export const gameEntries: GameEntry[] = [
         songSource: {
             songName: 'Power of Anger',
             arrangements: [
-                { source: 'Arcade', videoId: 'gle0JLhaRxw' },
+                { source: 'Arcade', videoId: '0ZR-KEJp-hw' },
                 { source: 'NES', videoId: 'JYL5cz8Q-7o' },
                 { source: 'PC Engine', videoId: 'X6kqIEFjl44' },
             ],
@@ -1942,7 +1942,7 @@ export const gameEntries: GameEntry[] = [
     {
         name: 'Salamander 2',
         series: Series.Gradius,
-        songSource: { songName: 'Silver Wings Again', videoId: 'Y0CFKk8WDTM' },
+        songSource: { songName: 'Silvery Wings Again', videoId: 'vc2tW1aXxNE' },
     },
     {
         name: 'Salamander III',
@@ -2834,7 +2834,7 @@ export const gameEntries: GameEntry[] = [
     {
         name: 'Zanac Neo',
 
-        songSource: { songName: 'Instant Replicant', videoId: 'Jv8G7_35btg' },
+        songSource: { songName: 'Instant Replicant', videoId: 'J6E1JpQmrMU' },
     },
     {
         name: 'Zed Blade',
