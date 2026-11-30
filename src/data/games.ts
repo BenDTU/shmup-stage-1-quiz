@@ -1934,7 +1934,8 @@ export const gameEntries: GameEntry[] = [
             songName: 'Power of Anger',
             arrangements: [
                 { source: 'Arcade', videoId: '0ZR-KEJp-hw' },
-                { source: 'NES', videoId: 'JYL5cz8Q-7o' },
+                { source: 'MSX', videoId: '1Vb8SghGSvk' },
+                { source: 'NES', videoId: 'IbolSXO8qxo' },
                 { source: 'PC Engine', videoId: 'X6kqIEFjl44' },
             ],
         },
