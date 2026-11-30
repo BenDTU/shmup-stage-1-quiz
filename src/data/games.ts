@@ -2807,7 +2807,7 @@ export const gameEntries: GameEntry[] = [
     {
         name: 'Zanac Neo',
 
-        songSource: { songName: 'Instant Replicant', videoId: 'Jv8G7_35btg' },
+        songSource: { songName: 'Instant Replicant', videoId: 'J6E1JpQmrMU' },
     },
     {
         name: 'Zed Blade',
