@@ -1910,7 +1910,7 @@ export const gameEntries: GameEntry[] = [
         name: 'Salamander',
         alias: 'Life Force',
         series: Series.Gradius,
-        songSource: { songName: 'Power of Anger', videoId: 'gle0JLhaRxw' },
+        songSource: { songName: 'Power of Anger', videoId: '0ZR-KEJp-hw' },
     },
     {
         name: 'Salamander 2',
