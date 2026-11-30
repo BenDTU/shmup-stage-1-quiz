@@ -935,7 +935,7 @@ export const gameEntries: GameEntry[] = [
         name: 'Gradius Galaxies',
         alias: ['Gradius Advance', 'Gradius Generation'],
         series: Series.Gradius,
-        songSource: { songName: 'Air Battle #1' },
+        songSource: { songName: 'Air Battle #1', videoId: 'mQhWqrwpMQ8' },
     },
     {
         name: 'Gradius: The Interstellar Assault',
