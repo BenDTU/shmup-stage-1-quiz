@@ -371,6 +371,11 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Into the Adventure!', videoId: '6RcWxVWiWLo' },
     },
     {
+        name: 'Cotton Rock With You: Oriental Night Dreams',
+        series: Series.Cotton,
+        songSource: { songName: 'Castle Town_Ri', videoId: '476_qB1-Rfw' },
+    },
+    {
         name: 'Crimzon Clover',
         songSource: [
             { songName: 'Cybernated City', videoId: 'GHQ1hlVD-5w' },
@@ -927,6 +932,12 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Sky 1 & 2', videoId: '4zZXuvaq5sA' },
     },
     {
+        name: 'Gradius Galaxies',
+        alias: ['Gradius Advance', 'Gradius Generation'],
+        series: Series.Gradius,
+        songSource: { songName: 'Air Battle #1', videoId: 'mQhWqrwpMQ8' },
+    },
+    {
         name: 'Gradius: The Interstellar Assault',
         series: Series.Gradius,
         songSource: { songName: 'The Chase, A Ruins, Toadstool', videoId: '05L6GWxUugg', startTime: 103, endTime: 326 },
@@ -1413,6 +1424,11 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Exeo', videoId: 'PyHmUSQaNYM' },
     },
     {
+        name: 'Nemesis (Game Boy)',
+        series: Series.Gradius,
+        songSource: { songName: 'Free Flyer ~ Challenger 1985', videoId: 'bWhkgWtaPTM' },
+    },
+    {
         name: 'Nyahax 93',
         songSource: { songName: 'Carnival!', videoId: 'vMylOG43a20' },
     },
@@ -1600,6 +1616,10 @@ export const gameEntries: GameEntry[] = [
                 {
                     source: 'PC Engine',
                     videoId: 'ZWTTEcsY_Ow',
+                },
+                {
+                    source: 'PC Engine Complete CD',
+                    videoId: 'Gq6aS_iKy5w',
                 },
                 {
                     source: 'Sharp X68000',
@@ -1910,7 +1930,14 @@ export const gameEntries: GameEntry[] = [
         name: 'Salamander',
         alias: 'Life Force',
         series: Series.Gradius,
-        songSource: { songName: 'Power of Anger', videoId: '0ZR-KEJp-hw' },
+        songSource: {
+            songName: 'Power of Anger',
+            arrangements: [
+                { source: 'Arcade', videoId: '0ZR-KEJp-hw' },
+                { source: 'NES', videoId: 'JYL5cz8Q-7o' },
+                { source: 'PC Engine', videoId: 'X6kqIEFjl44' },
+            ],
+        },
     },
     {
         name: 'Salamander 2',
