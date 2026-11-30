@@ -1612,7 +1612,7 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'ZWTTEcsY_Ow',
                 },
                 {
-                    source: 'Complete CD',
+                    source: 'PC Engine Complete CD',
                     videoId: 'Gq6aS_iKy5w',
                 },
                 {
