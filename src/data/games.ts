@@ -1612,6 +1612,10 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'ZWTTEcsY_Ow',
                 },
                 {
+                    source: 'Complete CD',
+                    videoId: 'Gq6aS_iKy5w',
+                },
+                {
                     source: 'Sharp X68000',
                     videoId: 'E1_INrNo8WA',
                 },
