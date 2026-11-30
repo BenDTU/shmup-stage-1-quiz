@@ -932,6 +932,12 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Sky 1 & 2', videoId: '4zZXuvaq5sA' },
     },
     {
+        name: 'Gradius Galaxies',
+        alias: ['Gradius Advance', 'Gradius Generation'],
+        series: Series.Gradius,
+        songSource: { songName: 'Air Battle #1' },
+    },
+    {
         name: 'Gradius: The Interstellar Assault',
         series: Series.Gradius,
         songSource: { songName: 'The Chase, A Ruins, Toadstool', videoId: '05L6GWxUugg', startTime: 103, endTime: 326 },
