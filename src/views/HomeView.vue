@@ -141,7 +141,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useQuiz, QUIZ_SIZE, NOVICE_OPTION_COUNT, INTERMEDIATE_OPTION_COUNT } from '@/composables/useQuiz';
+import { useQuiz } from '@/composables/useQuiz';
+import { QUIZ_SIZE, NOVICE_OPTION_COUNT, INTERMEDIATE_OPTION_COUNT } from '@/quiz/buildQuiz';
 import { MODE_LABEL, MODE_COLOR } from '@/utils/modeStyle';
 import { getDailyProgress, wasProgressInvalidated, STORAGE_KEY } from '@/storage/dailyProgressStorage';
 import {

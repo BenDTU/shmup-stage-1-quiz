@@ -175,7 +175,7 @@ import { SESSION_DATE_FORMATTED } from '../storage/dailyProgressStorage';
 import { guessedGameName } from '../functions';
 import { formatUtcDate } from '../utils/date';
 import DailyCountdown from '../components/DailyCountdown.vue';
-import { SERIES_LIMIT } from '../composables/useQuiz';
+import { SERIES_LIMIT } from '../quiz/buildQuiz';
 import { MODE_COLOR, MODE_LABEL } from '../utils/modeStyle';
 
 

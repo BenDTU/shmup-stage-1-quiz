@@ -1,74 +1,12 @@
 import { reactive, computed, ref } from 'vue';
 import { games } from '../data/games';
 import { quotes } from '../data/quotes';
-import type { Series, Game, GameEntryWithId, QuizMode } from '../types';
+import type { Series, Game, QuizMode } from '../types';
+import { buildQuiz, seriesAtLimit, SERIES_LIMIT, type QuizEvent } from '../quiz/buildQuiz';
+import { mulberry32, getSeedForDate, shuffle } from '../quiz/random';
 import { getDailyProgress, saveDailyProgress, SESSION_DATE } from '../storage/dailyProgressStorage';
 import { getActiveEventSelection, getEventProgress, saveEventProgress, type ActiveEventSelection } from '../storage/eventProgressStorage';
 import { todaysSpecialEvent, getEventById, type SpecialEvent } from '../data/specialEvents';
-
-type RandomFn = () => number;
-
-function mulberry32(seed: number): RandomFn {
-    let s = seed;
-    return function () {
-        s |= 0;
-        s = (s + 0x6D2B79F5) | 0;
-        let t = Math.imul(s ^ (s >>> 15), 1 | s);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-// Deterministic seed derived from a 'YYYY-MM-DD' date string, so everyone building the quiz
-// for that date (whether it's today's daily quiz or a past event being replayed) gets the same one.
-function getSeedForDate(dateStr: string): number {
-    let hash = 0;
-    for (const char of dateStr) {
-        hash = (Math.imul(31, hash) + char.charCodeAt(0)) | 0;
-    }
-    // Run one round of Mulberry32 mixing to avoid adjacent-seed correlation
-    hash = (hash + 0x6D2B79F5) | 0;
-    let t = Math.imul(hash ^ (hash >>> 15), 1 | hash);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return (t ^ (t >>> 14)) >>> 0;
-}
-
-function shuffle<T>(arr: T[], random: RandomFn = Math.random): T[] {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j]!, arr[i]!];
-    }
-    return arr;
-}
-
-function resolveGame(entry: GameEntryWithId, random: RandomFn = Math.random, forcedSongName?: string): Game {
-    const { name, alias, series, id } = entry;
-    const sources = Array.isArray(entry.songSource) ? entry.songSource : [entry.songSource];
-    const songEntry = (forcedSongName && sources.find((s) => s.songName === forcedSongName))
-        || sources[Math.floor(random() * sources.length)]!;
-
-    if (!('arrangements' in songEntry)) {
-        const { songName, videoId, startTime = 0, endTime } = songEntry;
-        return { name, alias, series, id, songName, videoId, startTime, endTime };
-    }
-
-    const arrangements = songEntry.arrangements;
-    const arrangement = arrangements[Math.floor(random() * arrangements.length)]!;
-    const { songName } = songEntry;
-    const { videoId, startTime = 0, endTime, source } = arrangement;
-
-    return {
-        name,
-        alias,
-        series,
-        id,
-        songName,
-        videoId,
-        startTime,
-        endTime,
-        source,
-    };
-}
 
 interface QuizState {
     questions: Game[]
@@ -80,11 +18,6 @@ interface QuizState {
     options: number[][] // option IDs per question (populated in novice/intermediate mode)
     questionQuotes: string[] // one quote pre-assigned per question
 }
-
-export const QUIZ_SIZE = 20;
-export const SERIES_LIMIT = 3;
-export const NOVICE_OPTION_COUNT = 4;
-export const INTERMEDIATE_OPTION_COUNT = 8;
 
 const state = reactive<QuizState>({
     questions: [],
@@ -160,102 +93,22 @@ const seriesJustCompletedMajorityCorrect = computed<boolean>(() => {
 
 // IDs of games belonging to series that have reached the per-series limit (SERIES_LIMIT) in the current quiz
 const seriesLimitedGameIds = computed<Set<number>>(() => {
-    const shownSeriesCounts: Partial<Record<Series, number>> = {};
-    for (const game of state.questions.slice(0, state.currentIndex)) {
-        if (game.series) {
-            shownSeriesCounts[game.series] = (shownSeriesCounts[game.series] ?? 0) + 1;
-        }
-    }
-    const limitedSeries = new Set<Series>(
-        (Object.entries(shownSeriesCounts) as [Series, number][])
-            .filter(([series, count]) => count >= SERIES_LIMIT && series !== activeSpecialEvent.value?.seriesOverride)
-            .map(([series]) => series),
-    );
-    if (limitedSeries.size === 0) return new Set<number>();
-    return new Set(
-        games.filter((g) => g.series && limitedSeries.has(g.series)).map((g) => g.id),
-    );
+    const limited = seriesAtLimit(state.questions.slice(0, state.currentIndex), activeSpecialEvent.value?.seriesOverride);
+    if (limited.size === 0) return new Set<number>();
+    return new Set(games.filter((g) => g.series && limited.has(g.series)).map((g) => g.id));
 });
 
-function buildQuiz(mode: QuizMode, random: RandomFn, event?: SpecialEvent) {
-    // A special event's seriesOverride restricts the whole quiz to a single series and
-    // bypasses the usual per-series limit, both for questions and for wrong-answer options.
-    const pool = event?.seriesOverride ? games.filter((g) => g.series === event.seriesOverride) : games;
-    const bypassSeriesLimit = !!event?.seriesOverride;
-
-    // A special event's finalSong reserves one game to be resolved separately and appended
-    // last, forcing both which game and which of its songs is used.
-    const finalSongGame = event?.finalSong
-        ? pool.find((g) => g.name === event.finalSong!.gameName)
-        : undefined;
-    const candidatePool = finalSongGame ? pool.filter((g) => g.id !== finalSongGame.id) : pool;
-    const targetSize = finalSongGame ? QUIZ_SIZE - 1 : QUIZ_SIZE;
-
-    const forceFirstGames = candidatePool.filter((g) => g.forceFirst);
-    const shuffled = shuffle([...candidatePool].filter((g) => !g.forceFirst), random);
-    const seriesCounts: Partial<Record<Series, number>> = {};
-    const selected: Game[] = [];
-    for (const game of [...forceFirstGames, ...shuffled]) {
-        if (selected.length >= targetSize) break;
-        if (game.series && !bypassSeriesLimit) {
-            const count = seriesCounts[game.series] ?? 0;
-            if (count >= SERIES_LIMIT) continue;
-            seriesCounts[game.series] = count + 1;
-        }
-        selected.push(resolveGame(game, random));
-    }
-    if (finalSongGame) {
-        selected.push(resolveGame(finalSongGame, random, event!.finalSong!.songName));
-    }
-
-    let noviceOptions: number[][] = [];
-    if (mode === 'novice' || mode === 'intermediate') {
-        const optionCount = mode === 'novice' ? NOVICE_OPTION_COUNT : INTERMEDIATE_OPTION_COUNT;
-        noviceOptions = selected.map((question, i) => {
-            const priorIds = new Set(selected.slice(0, i).map((q) => q.id));
-            const priorSeriesCounts: Partial<Record<Series, number>> = {};
-            for (const q of selected.slice(0, i)) {
-                if (q.series) {
-                    priorSeriesCounts[q.series] = (priorSeriesCounts[q.series] ?? 0) + 1;
-                }
-            }
-            const limitedSeries = bypassSeriesLimit
-                ? new Set<Series>()
-                : new Set<Series>(
-                    (Object.entries(priorSeriesCounts) as [Series, number][])
-                        .filter(([, count]) => count >= SERIES_LIMIT)
-                        .map(([series]) => series),
-                );
-            // Prefer wrong-answer options from the event's pool (e.g. Touhou-only); only fall
-            // back to the full game list if that pool runs out of eligible candidates.
-            const eligible = pool.filter(
-                (g) =>
-                    g.id !== question.id &&
-                    !priorIds.has(g.id) &&
-                    !(g.series && limitedSeries.has(g.series)),
-            );
-            const shuffledEligible = shuffle([...eligible], random);
-            const incorrectIds = shuffledEligible.slice(0, optionCount - 1).map((g) => g.id);
-            if (incorrectIds.length < optionCount - 1 && pool !== games) {
-                const usedIds = new Set([...priorIds, ...incorrectIds, question.id]);
-                const fallbackEligible = games.filter((g) => !usedIds.has(g.id));
-                const shuffledFallback = shuffle([...fallbackEligible], random);
-                incorrectIds.push(
-                    ...shuffledFallback.slice(0, optionCount - 1 - incorrectIds.length).map((g) => g.id),
-                );
-            }
-            return shuffle([...incorrectIds, question.id], random);
-        });
-    }
-
-    state.questions = selected;
+// Builds a quiz and makes it the current one.
+function applyQuiz(mode: QuizMode, random: () => number, event?: QuizEvent) {
+    const built = buildQuiz({ games, quotes, mode, random, event });
+    state.questions = built.questions;
     state.currentIndex = 0;
     state.answers = [];
     state.isStarted = true;
     state.isAnswered = false;
     state.mode = mode;
-    state.options = noviceOptions;
-    state.questionQuotes = shuffle([...quotes], random).slice(0, selected.length);
+    state.options = built.options;
+    state.questionQuotes = built.questionQuotes;
 }
 
 function startQuiz(mode: QuizMode = 'advanced') {
@@ -264,7 +117,7 @@ function startQuiz(mode: QuizMode = 'advanced') {
     isEventReplay.value = false;
     activeSpecialEvent.value = undefined;
     activeEventSelection.value = undefined;
-    buildQuiz(mode, Math.random);
+    applyQuiz(mode, Math.random);
 }
 
 function startDailyQuiz(mode: QuizMode = 'advanced') {
@@ -273,7 +126,7 @@ function startDailyQuiz(mode: QuizMode = 'advanced') {
     isEventReplay.value = false;
     activeSpecialEvent.value = todaysSpecialEvent;
     activeEventSelection.value = undefined;
-    buildQuiz(mode, mulberry32(getSeedForDate(SESSION_DATE)), activeSpecialEvent.value);
+    applyQuiz(mode, mulberry32(getSeedForDate(SESSION_DATE)), activeSpecialEvent.value);
 }
 
 function startEventReplay(selection: ActiveEventSelection, mode: QuizMode = 'advanced') {
@@ -284,7 +137,7 @@ function startEventReplay(selection: ActiveEventSelection, mode: QuizMode = 'adv
     isEventReplay.value = true;
     activeSpecialEvent.value = event;
     activeEventSelection.value = selection;
-    buildQuiz(mode, mulberry32(getSeedForDate(selection.occurrenceDate)), event);
+    applyQuiz(mode, mulberry32(getSeedForDate(selection.occurrenceDate)), event);
 }
 
 // Persists the current answers to whichever progress store applies (daily or event replay); a no-op for a plain random quiz.
@@ -328,7 +181,7 @@ function resumeDailyQuiz(): boolean {
     isEventReplay.value = false;
     activeSpecialEvent.value = todaysSpecialEvent;
     activeEventSelection.value = undefined;
-    buildQuiz(progress.mode, mulberry32(getSeedForDate(SESSION_DATE)), activeSpecialEvent.value);
+    applyQuiz(progress.mode, mulberry32(getSeedForDate(SESSION_DATE)), activeSpecialEvent.value);
     state.answers = [...progress.answers];
     const finished = progress.answers.length === state.questions.length;
     state.currentIndex = finished ? state.questions.length - 1 : progress.answers.length;
@@ -348,7 +201,7 @@ function resumeEventReplay(): boolean {
     isEventReplay.value = true;
     activeSpecialEvent.value = event;
     activeEventSelection.value = selection;
-    buildQuiz(progress.mode, mulberry32(getSeedForDate(selection.occurrenceDate)), event);
+    applyQuiz(progress.mode, mulberry32(getSeedForDate(selection.occurrenceDate)), event);
     state.answers = [...progress.answers];
     const finished = progress.answers.length === state.questions.length;
     state.currentIndex = finished ? state.questions.length - 1 : progress.answers.length;

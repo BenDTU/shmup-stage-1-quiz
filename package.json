@@ -11,7 +11,8 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:offline": "vitest run --exclude src/data/__tests__/games.test.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
