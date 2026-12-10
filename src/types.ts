@@ -44,6 +44,9 @@ export enum Series {
     ZeroGunner = 'Zero Gunner',
 }
 
+/** The answer recorded for a question the player skipped (otherwise the id of the game they guessed). */
+export const SKIPPED = -1;
+
 export enum AnswerType {
     Correct = 'correct',
     Incorrect = 'incorrect',

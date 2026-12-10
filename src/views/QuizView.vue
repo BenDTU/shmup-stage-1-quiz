@@ -160,9 +160,9 @@ import AutocompleteInput from '../components/AutocompleteInput.vue';
 import NoviceOptions from '../components/NoviceOptions.vue';
 import AnswerFeedback from '../components/AnswerFeedback.vue';
 import { useQuiz } from '../composables/useQuiz';
-import { guessedGameName } from '../functions';
-import { games } from '../data/games';
-import { AnswerType, type AdvancedFeedbackDetails } from '../types';
+import { answerLabel } from '../utils/gameNames';
+import { findGame } from '../data/games';
+import { AnswerType, SKIPPED, type AdvancedFeedbackDetails } from '../types';
 
 const router = useRouter();
 const {
@@ -221,18 +221,17 @@ const isAnswerCorrect = computed(() => state.questions[state.currentIndex]?.id =
 
 const isAlmostCorrect = computed(() => {
     const answerId = state.answers[state.currentIndex];
-    if (!answerId || answerId === -1) return false;
+    if (!answerId || answerId === SKIPPED) return false;
     const correctSeries = currentQuestion.value?.series;
     if (correctSeries === undefined) return false;
-    const guessedGame = games.find((g) => g.id === answerId);
-    return guessedGame?.series === correctSeries;
+    return findGame(answerId)?.series === correctSeries;
 });
 
 const advancedFeedbackDetails = computed<AdvancedFeedbackDetails>(() => ({
     songName: currentQuestion.value?.songName ?? '',
     gameName: currentQuestion.value?.name ?? '',
     source: currentQuestion.value?.source,
-    guessedName: guessedGameName(state.answers[state.currentIndex]!),
+    guessedName: answerLabel(state.answers[state.currentIndex]!),
 }));
 
 // Only allow submitting a guess that corresponds to an available game in the pool
@@ -267,7 +266,7 @@ async function handleSkipClick(event: MouseEvent) {
     if (state.isAnswered) return;
     // event.detail is 0 for keyboard-triggered clicks (Enter/Space) and ≥1 for mouse clicks
     const isKeyboard = event.detail === 0;
-    submitGuess(-1);
+    submitGuess(SKIPPED);
     setFeedback('wrong');
     if (isKeyboard) {
         await nextTick();

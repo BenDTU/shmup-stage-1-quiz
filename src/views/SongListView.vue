@@ -96,7 +96,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { gameEntries, totalSongs, totalShmups } from '@/data/games';
+import { gameEntries, aliasesOf, totalSongs, totalShmups } from '@/data/games';
 import type { SongEntry } from '@/data/games';
 import SongLinks from '@/components/SongLinks.vue';
 
@@ -105,10 +105,6 @@ interface GameGroup {
     sortKey: string
     aliases: string[]
     songs: Array<{ songName: string; entry: SongEntry }>
-}
-
-function normalizeAlias(alias: string | string[]): string[] {
-    return Array.isArray(alias) ? alias : [alias];
 }
 
 // Whether at least one video is available for this song (top-level, or on any one arrangement) —
@@ -124,7 +120,7 @@ const gameGroups: GameGroup[] = gameEntries
         return {
             gameName: game.name,
             sortKey: (game.sortName ?? game.name).toLowerCase(),
-            aliases: game.alias ? normalizeAlias(game.alias) : [],
+            aliases: aliasesOf(game),
             songs: sources.map((entry) => ({ songName: entry.songName, entry })),
         };
     })

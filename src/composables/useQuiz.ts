@@ -1,7 +1,7 @@
 import { reactive, computed, ref, readonly } from 'vue';
-import { games } from '../data/games';
+import { games, findGame } from '../data/games';
 import { quotes } from '../data/quotes';
-import type { Series, Game, QuizMode } from '../types';
+import { SKIPPED, type Series, type Game, type QuizMode } from '../types';
 import { buildQuiz, seriesAtLimit, SERIES_LIMIT, type QuizEvent } from '../quiz/buildQuiz';
 import { mulberry32, getSeedForDate, shuffle } from '../quiz/random';
 import { SESSION_DATE } from '../utils/sessionDate';
@@ -12,7 +12,7 @@ import { todaysSpecialEvent, getEventById, type SpecialEvent } from '../data/spe
 interface QuizState {
     questions: Game[]
     currentIndex: number
-    answers: number[] // guessed game id per question, -1 for a skip
+    answers: number[] // guessed game id per question, SKIPPED for a skip
     isStarted: boolean
     isAnswered: boolean
     mode: QuizMode
@@ -204,8 +204,7 @@ function submitGuess(gameId: number) {
     if (state.isAnswered) return;
     const currentGame = state.questions[state.currentIndex];
     if (!currentGame) return;
-    const isSkip = gameId === -1;
-    if (!isSkip && !games.find((g) => g.id === gameId)) return;
+    if (gameId !== SKIPPED && !findGame(gameId)) return;
     state.answers.push(gameId);
     state.isAnswered = true;
     persistProgress();

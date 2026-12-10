@@ -2936,6 +2936,18 @@ export const games: GameEntryWithId[] = gameEntries
     .filter((entry): entry is Omit<GameEntryWithId, 'id'> => entry !== undefined)
     .map((entry, index) => ({ ...entry, id: index + 1 }));
 
+const gamesById: ReadonlyMap<number, GameEntryWithId> = new Map(games.map((game) => [game.id, game]));
+
+export function findGame(id: number): GameEntryWithId | undefined {
+    return gamesById.get(id);
+}
+
+/** A game's alternative names as an array (the data allows either a single string or several). */
+export function aliasesOf(game: { alias?: string | string[] }): string[] {
+    if (!game.alias) return [];
+    return Array.isArray(game.alias) ? game.alias : [game.alias];
+}
+
 export const totalShmups: number = games.length;
 
 export const totalSongs: number = games.reduce((count, game) => {

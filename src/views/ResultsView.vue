@@ -137,7 +137,7 @@
                                             v-if="state.questions[index]?.id !== guessId"
                                             class="text-muted small"
                                         >
-                                            You guessed: <em>{{ guessedGameName(guessId) }}</em>
+                                            You guessed: <em>{{ answerLabel(guessId) }}</em>
                                         </div>
                                     </div>
                                 </div>
@@ -172,7 +172,7 @@ import { onMounted, computed, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuiz } from '../composables/useQuiz';
 import { SESSION_DATE_FORMATTED } from '../utils/sessionDate';
-import { guessedGameName } from '../functions';
+import { answerLabel } from '../utils/gameNames';
 import { formatUtcDate } from '../utils/date';
 import DailyCountdown from '../components/DailyCountdown.vue';
 import { SERIES_LIMIT } from '../quiz/buildQuiz';

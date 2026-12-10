@@ -64,7 +64,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, useId } from 'vue';
-import { games } from '../data/games';
+import { games, findGame, aliasesOf } from '../data/games';
 import { type GameListEntry } from '../types';
 
 const props = defineProps<{
@@ -96,7 +96,7 @@ watch(
         if (newId === null) {
             inputText.value = '';
         } else {
-            const game = games.find((g) => g.id === newId);
+            const game = findGame(newId);
             if (game) inputText.value = game.name;
         }
     },
@@ -119,7 +119,7 @@ const filteredGames = computed<AutocompleteItem[]>(() => {
     return allGames.value
         .filter((g) => {
             if (g.name.toLowerCase().includes(query)) return true;
-            const aliases = Array.isArray(g.alias) ? g.alias : g.alias ? [g.alias] : [];
+            const aliases = aliasesOf(g);
             return aliases.some(
                 (a) =>
                     a.toLowerCase().includes(query) ||
@@ -128,7 +128,7 @@ const filteredGames = computed<AutocompleteItem[]>(() => {
         })
         .map((g) => {
             if (g.name.toLowerCase().includes(query)) return { ...g, displayName: g.name };
-            const aliases = Array.isArray(g.alias) ? g.alias : g.alias ? [g.alias] : [];
+            const aliases = aliasesOf(g);
             const matchedAlias = aliases.find(
                 (a) =>
                     a.toLowerCase().includes(query) ||
@@ -142,7 +142,7 @@ function matchGameToText(text: string): number | null {
     const lower = text.toLowerCase().trim();
     for (const g of allGames.value) {
         if (g.name.toLowerCase() === lower) return g.id;
-        const aliases = Array.isArray(g.alias) ? g.alias : g.alias ? [g.alias] : [];
+        const aliases = aliasesOf(g);
         if (aliases.some((a) => `${g.name} (${a})`.toLowerCase() === lower)) return g.id;
     }
     return null;
