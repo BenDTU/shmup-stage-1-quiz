@@ -96,9 +96,9 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { gameEntries, aliasesOf, totalSongs, totalShmups } from '@/data/games';
-import type { SongEntry } from '@/data/games';
-import SongLinks from '@/components/SongLinks.vue';
+import { gameEntries, aliasesOf, totalSongs, totalShmups } from '../data/games';
+import type { SongEntry } from '../types';
+import SongLinks from '../components/SongLinks.vue';
 
 interface GameGroup {
     gameName: string

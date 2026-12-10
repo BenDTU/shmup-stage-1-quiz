@@ -141,21 +141,21 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useQuiz } from '@/composables/useQuiz';
-import { QUIZ_SIZE, NOVICE_OPTION_COUNT, INTERMEDIATE_OPTION_COUNT } from '@/quiz/buildQuiz';
-import { MODE_LABEL, MODE_COLOR } from '@/utils/modeStyle';
+import { useQuiz } from '../composables/useQuiz';
+import { QUIZ_SIZE, NOVICE_OPTION_COUNT, INTERMEDIATE_OPTION_COUNT } from '../quiz/buildQuiz';
+import { MODE_LABEL, MODE_COLOR } from '../utils/modeStyle';
 import {
     getProgress,
     hasStaleProgress,
     todaysChallengeId,
     replayChallengeId,
     PROGRESS_KEY,
-} from '@/storage/progressStorage';
-import { useActiveEvent } from '@/composables/useActiveEvent';
-import { totalSongs, totalShmups } from '@/data/games';
-import { upcomingEventCountdown, missedEventWindow } from '@/data/specialEvents';
-import type { QuizMode } from '@/types';
-import DailyCountdown from '@/components/DailyCountdown.vue';
+} from '../storage/progressStorage';
+import { useActiveEvent } from '../composables/useActiveEvent';
+import { totalSongs, totalShmups } from '../data/games';
+import { upcomingEventCountdown, missedEventWindow } from '../data/specialEvents';
+import type { QuizMode } from '../types';
+import DailyCountdown from '../components/DailyCountdown.vue';
 
 const DIFFICULTY_MODES: { mode: QuizMode; subtitle: string }[] = [
     { mode: 'novice', subtitle: `Select from a list of ${NOVICE_OPTION_COUNT} games` },

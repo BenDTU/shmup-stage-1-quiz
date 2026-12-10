@@ -94,8 +94,6 @@ export type GameEntryWithId = GameEntryBase & {
     songSource: PlayableSongEntry | [PlayableSongEntry, ...PlayableSongEntry[]]
 };
 
-export type GameListEntry = { id: number; name: string; alias?: string | string[]; series?: Series };
-
 export interface AdvancedFeedbackDetails {
     songName: string
     gameName: string

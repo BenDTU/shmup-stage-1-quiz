@@ -8,9 +8,6 @@ import {
     type PlayableSongArrangement,
 } from '../types';
 
-export { Series } from '../types';
-export type { SongEntry, SongArrangement, PlayableSongEntry, PlayableSongArrangement, GameEntry, GameListEntry, Game } from '../types';
-
 // Update videoId and startTime values with the correct YouTube video IDs and
 // timestamps for each game's stage 1 theme.
 // Keep this array sorted alphabetically by name (enforced by ESLint local/sorted-games rule).
