@@ -1,6 +1,7 @@
 import { defineAsyncComponent, type Component } from 'vue';
 import { Series } from '../types';
 import { SESSION_DATE } from '../storage/dailyProgressStorage';
+import { readString, writeString, removeItem } from '../storage/safeStorage';
 
 /**
  * The Bootstrap theme color used to reskin the daily-quiz "gold" UI (home page
@@ -140,15 +141,15 @@ const DEBUG_EVENT_STORAGE_KEY = 'shmup-quiz-debug-event';
 if (!import.meta.env.PROD && typeof window !== 'undefined') {
     const override = new URLSearchParams(window.location.search).get('debug-event');
     if (override === 'off') {
-        localStorage.removeItem(DEBUG_EVENT_STORAGE_KEY);
+        removeItem(DEBUG_EVENT_STORAGE_KEY);
     } else if (override && specialEvents.some((event) => event.id === override)) {
-        localStorage.setItem(DEBUG_EVENT_STORAGE_KEY, override);
+        writeString(DEBUG_EVENT_STORAGE_KEY, override);
     }
 }
 
 function getDebugEventOverride(): SpecialEvent | undefined {
-    if (import.meta.env.PROD || typeof localStorage === 'undefined') return undefined;
-    const id = localStorage.getItem(DEBUG_EVENT_STORAGE_KEY);
+    if (import.meta.env.PROD) return undefined;
+    const id = readString(DEBUG_EVENT_STORAGE_KEY);
     return id ? specialEvents.find((event) => event.id === id) : undefined;
 }
 

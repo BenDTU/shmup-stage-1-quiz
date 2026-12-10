@@ -160,6 +160,28 @@ describe('daily quiz', () => {
         expect(reopened.resumeDailyQuiz()).toBe(false);
     });
 
+    it.each([
+        ['not JSON', '{oops'],
+        ['the wrong shape', JSON.stringify({ date: NON_EVENT_DAY, dataVersion: 1, mode: 'novice', answers: 'nope' })],
+        ['an unknown mode', JSON.stringify({ date: NON_EVENT_DAY, dataVersion: 1, mode: 'impossible', answers: [] })],
+    ])('ignores saved progress that is %s', async (_, saved) => {
+        const { quiz } = await loadAt(NON_EVENT_DAY);
+        quiz.startDailyQuiz('advanced');
+        answer(quiz, 1);
+        for (const key of storage.keys()) storage.setItem(key, saved);
+        const { quiz: reopened } = await loadAt(NON_EVENT_DAY);
+        expect(reopened.resumeDailyQuiz()).toBe(false);
+    });
+
+    it('keeps working when storage is unavailable', async () => {
+        const boom = () => { throw new DOMException('denied', 'SecurityError'); };
+        vi.stubGlobal('localStorage', { getItem: boom, setItem: boom, removeItem: boom });
+        const { quiz } = await loadAt(NON_EVENT_DAY);
+        quiz.startDailyQuiz('advanced');
+        expect(() => answer(quiz, 3)).not.toThrow();
+        expect(quiz.state.answers).toHaveLength(3);
+    });
+
     it('is a Cirno Day quiz on Cirno Day: all Touhou, ending on the forced song', async () => {
         const { quiz } = await loadAt(CIRNO_DAY);
         quiz.startDailyQuiz('advanced');

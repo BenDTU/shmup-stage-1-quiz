@@ -1,5 +1,5 @@
-import type { QuizMode } from '../types';
-import { DATA_VERSION, peekStoredDailyProgress, SESSION_DATE } from './dailyProgressStorage';
+import { DATA_VERSION, peekStoredDailyProgress, isStoredRun, SESSION_DATE, type StoredRun } from './dailyProgressStorage';
+import { readJson, writeJson, removeItem } from './safeStorage';
 import { getEventById } from '../data/specialEvents';
 import { daysBetweenDates } from '../utils/date';
 
@@ -17,43 +17,39 @@ export interface ActiveEventSelection {
 // postEventDays window, so a stale toggle left over from a previous visit (or a previous
 // year's occurrence) doesn't silently keep showing a replay long after it should have.
 export function getActiveEventSelection(): ActiveEventSelection | null {
-    try {
-        const raw = localStorage.getItem(ACTIVE_EVENT_KEY);
-        if (!raw) return null;
-        const selection = JSON.parse(raw) as ActiveEventSelection;
-        const event = getEventById(selection.eventId);
-        const daysSince = daysBetweenDates(selection.occurrenceDate, SESSION_DATE);
-        if (!event?.postEventDays || daysSince < 0 || daysSince > event.postEventDays) {
-            localStorage.removeItem(ACTIVE_EVENT_KEY);
-            return null;
-        }
-        return selection;
-    } catch {
+    const selection = readJson(ACTIVE_EVENT_KEY, isActiveEventSelection);
+    if (!selection) return null;
+    const event = getEventById(selection.eventId);
+    const daysSince = daysBetweenDates(selection.occurrenceDate, SESSION_DATE);
+    if (!event?.postEventDays || daysSince < 0 || daysSince > event.postEventDays) {
+        removeItem(ACTIVE_EVENT_KEY);
         return null;
     }
+    return selection;
 }
 
 export function setActiveEventSelection(selection: ActiveEventSelection): void {
-    localStorage.setItem(ACTIVE_EVENT_KEY, JSON.stringify(selection));
+    writeJson(ACTIVE_EVENT_KEY, selection);
 }
 
 export function clearActiveEventSelection(): void {
-    localStorage.removeItem(ACTIVE_EVENT_KEY);
+    removeItem(ACTIVE_EVENT_KEY);
 }
 
-export interface EventProgress extends ActiveEventSelection {
-    dataVersion: number;
-    mode: QuizMode;
-    answers: number[];
+function isActiveEventSelection(value: unknown): value is ActiveEventSelection {
+    if (typeof value !== 'object' || value === null) return false;
+    const selection = value as Record<string, unknown>;
+    return typeof selection.eventId === 'string' && typeof selection.occurrenceDate === 'string';
+}
+
+export interface EventProgress extends ActiveEventSelection, StoredRun {}
+
+function isEventProgress(value: unknown): value is EventProgress {
+    return isStoredRun(value) && isActiveEventSelection(value);
 }
 
 function readStoredEventProgress(): EventProgress | null {
-    try {
-        const raw = localStorage.getItem(EVENT_PROGRESS_KEY);
-        return raw ? (JSON.parse(raw) as EventProgress) : null;
-    } catch {
-        return null;
-    }
+    return readJson(EVENT_PROGRESS_KEY, isEventProgress);
 }
 
 /** Progress for the given event selection, kept separate from daily progress so switching between them is non-destructive. */
@@ -82,5 +78,5 @@ export function getEventProgress(selection: ActiveEventSelection): EventProgress
 }
 
 export function saveEventProgress(selection: ActiveEventSelection, progress: Omit<EventProgress, keyof ActiveEventSelection | 'dataVersion'>): void {
-    localStorage.setItem(EVENT_PROGRESS_KEY, JSON.stringify({ ...progress, ...selection, dataVersion: DATA_VERSION }));
+    writeJson(EVENT_PROGRESS_KEY, { ...progress, ...selection, dataVersion: DATA_VERSION });
 }
