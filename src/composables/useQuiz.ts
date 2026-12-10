@@ -4,8 +4,9 @@ import { quotes } from '../data/quotes';
 import type { Series, Game, QuizMode } from '../types';
 import { buildQuiz, seriesAtLimit, SERIES_LIMIT, type QuizEvent } from '../quiz/buildQuiz';
 import { mulberry32, getSeedForDate, shuffle } from '../quiz/random';
-import { getDailyProgress, saveDailyProgress, SESSION_DATE } from '../storage/dailyProgressStorage';
-import { getActiveEventSelection, getEventProgress, saveEventProgress, type ActiveEventSelection } from '../storage/eventProgressStorage';
+import { SESSION_DATE } from '../utils/sessionDate';
+import { getProgress, saveProgress, todaysChallengeId, replayChallengeId, type ChallengeId } from '../storage/progressStorage';
+import type { ActiveEventSelection } from '../storage/activeEventStorage';
 import { todaysSpecialEvent, getEventById, type SpecialEvent } from '../data/specialEvents';
 
 interface QuizState {
@@ -169,24 +170,26 @@ function startEventReplay(selection: ActiveEventSelection, mode: QuizMode = 'adv
 }
 
 function resumeDailyQuiz(): boolean {
-    const progress = getDailyProgress();
+    const progress = getProgress(todaysChallengeId);
     return !!progress && load({ kind: 'daily' }, progress.mode, progress);
 }
 
-function resumeEventReplay(): boolean {
-    const selection = getActiveEventSelection();
-    const progress = selection && getEventProgress(selection);
-    return !!selection && !!progress && load({ kind: 'event', selection }, progress.mode, progress);
+function resumeEventReplay(selection: ActiveEventSelection): boolean {
+    const progress = getProgress(replayChallengeId(selection));
+    return !!progress && load({ kind: 'event', selection }, progress.mode, progress);
 }
 
-// Persists the current answers to whichever progress store applies (daily or event replay); a no-op for a plain random quiz.
-function saveProgress() {
-    const progress = { mode: state.mode, answers: [...state.answers] };
-    if (source.value.kind === 'daily') {
-        saveDailyProgress(progress);
-    } else if (source.value.kind === 'event') {
-        saveEventProgress(source.value.selection, progress);
-    }
+// Which saved-progress slot the current quiz uses; none for a random quiz, which is never saved.
+function challengeIdFor(src: QuizSource): ChallengeId | undefined {
+    if (src.kind === 'daily') return todaysChallengeId;
+    if (src.kind === 'event') return replayChallengeId(src.selection);
+    return undefined;
+}
+
+// Persists the current answers if this quiz is one that is saved (daily or event).
+function persistProgress() {
+    const id = challengeIdFor(source.value);
+    if (id) saveProgress(id, { mode: state.mode, answers: state.answers });
 }
 
 // Records that the quiz has been started (0 answers so far), so a browser close before the
@@ -194,7 +197,7 @@ function saveProgress() {
 // Also ends the "resuming" state, since the player has now pressed Start/Resume.
 function markQuizStarted() {
     isResumed.value = false;
-    if (state.answers.length === 0) saveProgress();
+    if (state.answers.length === 0) persistProgress();
 }
 
 function submitGuess(gameId: number) {
@@ -205,7 +208,7 @@ function submitGuess(gameId: number) {
     if (!isSkip && !games.find((g) => g.id === gameId)) return;
     state.answers.push(gameId);
     state.isAnswered = true;
-    saveProgress();
+    persistProgress();
 }
 
 function nextQuestion() {

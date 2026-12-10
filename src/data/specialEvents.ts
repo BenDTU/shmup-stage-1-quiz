@@ -1,6 +1,6 @@
 import { defineAsyncComponent, type Component } from 'vue';
 import { Series } from '../types';
-import { SESSION_DATE } from '../storage/dailyProgressStorage';
+import { SESSION_DATE } from '../utils/sessionDate';
 import { readString, writeString, removeItem } from '../storage/safeStorage';
 
 /**

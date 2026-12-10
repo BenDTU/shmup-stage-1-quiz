@@ -171,7 +171,7 @@
 import { onMounted, computed, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuiz } from '../composables/useQuiz';
-import { SESSION_DATE_FORMATTED } from '../storage/dailyProgressStorage';
+import { SESSION_DATE_FORMATTED } from '../utils/sessionDate';
 import { guessedGameName } from '../functions';
 import { formatUtcDate } from '../utils/date';
 import DailyCountdown from '../components/DailyCountdown.vue';

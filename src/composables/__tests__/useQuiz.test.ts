@@ -152,8 +152,8 @@ describe('daily quiz', () => {
         quiz.startDailyQuiz('advanced');
         answer(quiz, 2);
         for (const key of storage.keys()) {
-            const saved = JSON.parse(storage.getItem(key)!);
-            saved.dataVersion += 1;
+            const saved = JSON.parse(storage.getItem(key)!) as { dataVersion: number }[];
+            for (const run of saved) run.dataVersion += 1;
             storage.setItem(key, JSON.stringify(saved));
         }
         const { quiz: reopened } = await loadAt(NON_EVENT_DAY);
@@ -162,8 +162,9 @@ describe('daily quiz', () => {
 
     it.each([
         ['not JSON', '{oops'],
-        ['the wrong shape', JSON.stringify({ date: NON_EVENT_DAY, dataVersion: 1, mode: 'novice', answers: 'nope' })],
-        ['an unknown mode', JSON.stringify({ date: NON_EVENT_DAY, dataVersion: 1, mode: 'impossible', answers: [] })],
+        ['the wrong shape', JSON.stringify({ date: NON_EVENT_DAY, dataVersion: 1, mode: 'novice', answers: [] })],
+        ['a run with non-numeric answers', JSON.stringify([{ date: NON_EVENT_DAY, dataVersion: 1, mode: 'novice', answers: 'nope' }])],
+        ['a run with an unknown mode', JSON.stringify([{ date: NON_EVENT_DAY, dataVersion: 1, mode: 'impossible', answers: [] }])],
     ])('ignores saved progress that is %s', async (_, saved) => {
         const { quiz } = await loadAt(NON_EVENT_DAY);
         quiz.startDailyQuiz('advanced');
@@ -218,9 +219,7 @@ describe('event replay', () => {
         answer(live, 4);
 
         const { quiz } = await loadAt(DAY_AFTER_CIRNO_DAY);
-        const { useActiveEvent } = await import('../useActiveEvent');
-        useActiveEvent().setActiveEvent(selection);
-        expect(quiz.resumeEventReplay()).toBe(true);
+        expect(quiz.resumeEventReplay(selection)).toBe(true);
         expect(quiz.state.answers).toEqual(live.state.answers);
         expect(quiz.state.currentIndex).toBe(4);
         expect(quiz.isResumed.value).toBe(true);
@@ -236,10 +235,8 @@ describe('event replay', () => {
         quiz.startEventReplay(selection, 'advanced');
         quiz.markQuizStarted();
         answer(quiz, 3);
-        const { useActiveEvent } = await import('../useActiveEvent');
-        useActiveEvent().setActiveEvent(selection);
 
-        expect(quiz.resumeEventReplay()).toBe(true);
+        expect(quiz.resumeEventReplay(selection)).toBe(true);
         expect(quiz.state.answers).toHaveLength(3);
         expect(quiz.resumeDailyQuiz()).toBe(true);
         expect(quiz.state.answers).toEqual(dailyAnswers);
