@@ -166,7 +166,7 @@ import { AnswerType, type AdvancedFeedbackDetails } from '../types';
 
 const router = useRouter();
 const {
-    state, isDaily, isResumed, isEventReplay, activeSpecialEvent, isFinished,
+    state, isResumed, isChallenge, challengeName, isFinished,
     usedGameIds, seriesLimitedGameIds, seriesJustCompleted, seriesJustCompletedMajorityCorrect,
     submitGuess, markQuizStarted, nextQuestion,
 } = useQuiz();
@@ -178,15 +178,11 @@ const autocompleteRef = ref<{ focus: () => void } | null>(null);
 const feedbackState = ref<'correct' | 'wrong' | null>(null);
 let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
-// True for both today's real daily quiz and a replay of a past event — anywhere the "gold"
-// (or event-recolored) challenge styling should apply.
-const isChallenge = computed(() => isDaily.value || isEventReplay.value);
-const challengeHeading = computed(() => (activeSpecialEvent.value ? `${activeSpecialEvent.value.name} Challenge!` : 'Daily Challenge!'));
+const challengeHeading = computed(() => `${challengeName.value} Challenge!`);
 
 function handleAudioUnlocked() {
     audioUnlocked.value = true;
     markQuizStarted();
-    isResumed.value = false;
 }
 
 function setFeedback(value: 'correct' | 'wrong') {

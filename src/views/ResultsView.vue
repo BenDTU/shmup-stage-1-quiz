@@ -182,16 +182,11 @@ import { MODE_COLOR, MODE_LABEL } from '../utils/modeStyle';
 const router = useRouter();
 const route = useRoute();
 const {
-    state, isDaily, isEventReplay, activeSpecialEvent, activeEventSelection,
+    state, isDaily, isEventReplay, isChallenge, challengeName, activeSpecialEvent, activeEventSelection,
     startQuiz, startDailyQuiz, fillDebugAnswers,
 } = useQuiz();
 
-// True for both today's real daily quiz and a replay of a past event — anywhere the "gold"
-// (or event-recolored) challenge styling should apply.
-const isChallenge = computed(() => isDaily.value || isEventReplay.value);
-const challengeHeading = computed(() => (
-    activeSpecialEvent.value ? `${activeSpecialEvent.value.name} Challenge Complete!` : 'Daily Challenge Complete!'
-));
+const challengeHeading = computed(() => `${challengeName.value} Challenge Complete!`);
 // The date shown under the heading: today's date for the real daily quiz, or the specific
 // occurrence date being replayed — null (and hidden) for a plain random quiz.
 const displayDate = computed(() => {

@@ -1,4 +1,4 @@
-import { reactive, computed, ref } from 'vue';
+import { reactive, computed, ref, readonly } from 'vue';
 import { games } from '../data/games';
 import { quotes } from '../data/quotes';
 import type { Series, Game, QuizMode } from '../types';
@@ -30,11 +30,38 @@ const state = reactive<QuizState>({
     questionQuotes: [],
 });
 
-const isDaily = ref(false);
+// Where the current quiz came from. Daily and event-replay quizzes are seeded by date, so
+// everyone gets the same one; they're also the only kinds whose progress is saved.
+type QuizSource =
+    | { kind: 'random' }
+    | { kind: 'daily' }
+    | { kind: 'event', selection: ActiveEventSelection };
+
+const source = ref<QuizSource>({ kind: 'random' });
 const isResumed = ref(false);
-const isEventReplay = ref(false);
-const activeSpecialEvent = ref<SpecialEvent | undefined>(undefined);
-const activeEventSelection = ref<ActiveEventSelection | undefined>(undefined);
+
+const isDaily = computed(() => source.value.kind === 'daily');
+const isEventReplay = computed(() => source.value.kind === 'event');
+// True for both today's real daily quiz and a replay of a past event — anywhere the "gold"
+// (or event-recolored) challenge styling should apply.
+const isChallenge = computed(() => source.value.kind !== 'random');
+const activeEventSelection = computed(() => (source.value.kind === 'event' ? source.value.selection : undefined));
+const activeSpecialEvent = computed<SpecialEvent | undefined>(() => eventFor(source.value));
+// "Daily", or the name of the event being played.
+const challengeName = computed(() => activeSpecialEvent.value?.name ?? 'Daily');
+
+function eventFor(src: QuizSource): SpecialEvent | undefined {
+    if (src.kind === 'daily') return todaysSpecialEvent;
+    if (src.kind === 'event') return getEventById(src.selection.eventId);
+    return undefined;
+}
+
+// The 'YYYY-MM-DD' that seeds a quiz, or undefined for a random (unseeded) one.
+function seedDateFor(src: QuizSource): string | undefined {
+    if (src.kind === 'daily') return SESSION_DATE;
+    if (src.kind === 'event') return src.selection.occurrenceDate;
+    return undefined;
+}
 
 const isFinished = computed(
     () =>
@@ -111,47 +138,62 @@ function applyQuiz(mode: QuizMode, random: () => number, event?: QuizEvent) {
     state.questionQuotes = built.questionQuotes;
 }
 
+// Builds the quiz for `next` and makes it current. With `progress`, restores a saved run
+// (and positions the quiz after the last answered question). Returns false, changing
+// nothing, if `next` refers to an event that no longer exists.
+function load(next: QuizSource, mode: QuizMode, progress?: { answers: number[] }): boolean {
+    if (next.kind === 'event' && !getEventById(next.selection.eventId)) return false;
+    const seedDate = seedDateFor(next);
+    source.value = next;
+    isResumed.value = !!progress;
+    applyQuiz(mode, seedDate ? mulberry32(getSeedForDate(seedDate)) : Math.random, eventFor(next));
+    if (progress) {
+        state.answers = [...progress.answers];
+        const finished = progress.answers.length === state.questions.length;
+        state.currentIndex = finished ? state.questions.length - 1 : progress.answers.length;
+        state.isAnswered = finished;
+    }
+    return true;
+}
+
 function startQuiz(mode: QuizMode = 'advanced') {
-    isDaily.value = false;
-    isResumed.value = false;
-    isEventReplay.value = false;
-    activeSpecialEvent.value = undefined;
-    activeEventSelection.value = undefined;
-    applyQuiz(mode, Math.random);
+    load({ kind: 'random' }, mode);
 }
 
 function startDailyQuiz(mode: QuizMode = 'advanced') {
-    isDaily.value = true;
-    isResumed.value = false;
-    isEventReplay.value = false;
-    activeSpecialEvent.value = todaysSpecialEvent;
-    activeEventSelection.value = undefined;
-    applyQuiz(mode, mulberry32(getSeedForDate(SESSION_DATE)), activeSpecialEvent.value);
+    load({ kind: 'daily' }, mode);
 }
 
 function startEventReplay(selection: ActiveEventSelection, mode: QuizMode = 'advanced') {
-    const event = getEventById(selection.eventId);
-    if (!event) return;
-    isDaily.value = false;
-    isResumed.value = false;
-    isEventReplay.value = true;
-    activeSpecialEvent.value = event;
-    activeEventSelection.value = selection;
-    applyQuiz(mode, mulberry32(getSeedForDate(selection.occurrenceDate)), event);
+    load({ kind: 'event', selection }, mode);
+}
+
+function resumeDailyQuiz(): boolean {
+    const progress = getDailyProgress();
+    return !!progress && load({ kind: 'daily' }, progress.mode, progress);
+}
+
+function resumeEventReplay(): boolean {
+    const selection = getActiveEventSelection();
+    const progress = selection && getEventProgress(selection);
+    return !!selection && !!progress && load({ kind: 'event', selection }, progress.mode, progress);
 }
 
 // Persists the current answers to whichever progress store applies (daily or event replay); a no-op for a plain random quiz.
 function saveProgress() {
-    if (isDaily.value) {
-        saveDailyProgress({ mode: state.mode, answers: [...state.answers] });
-    } else if (isEventReplay.value && activeEventSelection.value) {
-        saveEventProgress(activeEventSelection.value, { mode: state.mode, answers: [...state.answers] });
+    const progress = { mode: state.mode, answers: [...state.answers] };
+    if (source.value.kind === 'daily') {
+        saveDailyProgress(progress);
+    } else if (source.value.kind === 'event') {
+        saveEventProgress(source.value.selection, progress);
     }
 }
 
 // Records that the quiz has been started (0 answers so far), so a browser close before the
 // first answer still resumes into the right quiz rather than starting a fresh one.
+// Also ends the "resuming" state, since the player has now pressed Start/Resume.
 function markQuizStarted() {
+    isResumed.value = false;
     if (state.answers.length === 0) saveProgress();
 }
 
@@ -171,42 +213,6 @@ function nextQuestion() {
         state.currentIndex++;
         state.isAnswered = false;
     }
-}
-
-function resumeDailyQuiz(): boolean {
-    const progress = getDailyProgress();
-    if (!progress) return false;
-    isDaily.value = true;
-    isResumed.value = true;
-    isEventReplay.value = false;
-    activeSpecialEvent.value = todaysSpecialEvent;
-    activeEventSelection.value = undefined;
-    applyQuiz(progress.mode, mulberry32(getSeedForDate(SESSION_DATE)), activeSpecialEvent.value);
-    state.answers = [...progress.answers];
-    const finished = progress.answers.length === state.questions.length;
-    state.currentIndex = finished ? state.questions.length - 1 : progress.answers.length;
-    state.isAnswered = finished;
-    return true;
-}
-
-function resumeEventReplay(): boolean {
-    const selection = getActiveEventSelection();
-    if (!selection) return false;
-    const event = getEventById(selection.eventId);
-    if (!event) return false;
-    const progress = getEventProgress(selection);
-    if (!progress) return false;
-    isDaily.value = false;
-    isResumed.value = true;
-    isEventReplay.value = true;
-    activeSpecialEvent.value = event;
-    activeEventSelection.value = selection;
-    applyQuiz(progress.mode, mulberry32(getSeedForDate(selection.occurrenceDate)), event);
-    state.answers = [...progress.answers];
-    const finished = progress.answers.length === state.questions.length;
-    state.currentIndex = finished ? state.questions.length - 1 : progress.answers.length;
-    state.isAnswered = finished;
-    return true;
 }
 
 function fillDebugAnswers(targetScore?: number) {
@@ -234,27 +240,14 @@ function fillDebugAnswers(targetScore?: number) {
     state.isAnswered = true;
 }
 
-function resetQuiz() {
-    state.questions = [];
-    state.currentIndex = 0;
-    state.answers = [];
-    state.isStarted = false;
-    state.isAnswered = false;
-    state.mode = 'advanced';
-    state.options = [];
-    state.questionQuotes = [];
-    isResumed.value = false;
-    isEventReplay.value = false;
-    activeSpecialEvent.value = undefined;
-    activeEventSelection.value = undefined;
-}
-
 export function useQuiz() {
     return {
         state,
         isDaily,
-        isResumed,
         isEventReplay,
+        isChallenge,
+        challengeName,
+        isResumed: readonly(isResumed),
         activeSpecialEvent,
         activeEventSelection,
         isFinished,
@@ -270,7 +263,6 @@ export function useQuiz() {
         submitGuess,
         markQuizStarted,
         nextQuestion,
-        resetQuiz,
         fillDebugAnswers,
     };
 }
