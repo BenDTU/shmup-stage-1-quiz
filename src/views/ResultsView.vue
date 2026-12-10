@@ -184,7 +184,6 @@ const route = useRoute();
 const {
     state, isDaily, isEventReplay, isChallenge, challengeName, activeSpecialEvent, activeEventSelection,
     answerResults, score,
-    startQuiz, startDailyQuiz, fillDebugAnswers,
 } = useQuiz();
 
 const challengeHeading = computed(() => `${challengeName.value} Challenge Complete!`);
@@ -196,42 +195,11 @@ const displayDate = computed(() => {
     return null;
 });
 
-onMounted(() => {
+onMounted(async () => {
     if (!import.meta.env.PROD) {
-        const params = route.query;
-        const scoreParam = 'fill-score' in params ? parseInt(params['fill-score'] as string, 10) : undefined;
-        const targetScore = scoreParam !== undefined && !isNaN(scoreParam) ? scoreParam : undefined;
-
-        if ('fill-novice' in params) {
-            startQuiz('novice');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-intermediate' in params) {
-            startQuiz('intermediate');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-advanced' in params) {
-            startQuiz('advanced');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-novice-daily' in params) {
-            startDailyQuiz('novice');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-intermediate-daily' in params) {
-            startDailyQuiz('intermediate');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-advanced-daily' in params) {
-            startDailyQuiz('advanced');
-            fillDebugAnswers(targetScore);
-            return;
-        }
+        // Dev-only: /results?fill-novice etc. jump straight to a filled-in quiz (see src/debug/fillQuiz.ts).
+        const { applyDebugFill } = await import('../debug/fillQuiz');
+        if (applyDebugFill(route.query)) return;
     }
 
     if (!state.isStarted || state.answers.length === 0) {

@@ -3,7 +3,7 @@ import { games, findGame } from '../data/games';
 import { quotes } from '../data/quotes';
 import { SKIPPED, type Series, type Game, type QuizMode } from '../types';
 import { buildQuiz, seriesAtLimit, SERIES_LIMIT, type QuizEvent } from '../quiz/buildQuiz';
-import { mulberry32, getSeedForDate, shuffle } from '../quiz/random';
+import { mulberry32, getSeedForDate } from '../quiz/random';
 import { SESSION_DATE } from '../utils/sessionDate';
 import { getProgress, saveProgress, todaysChallengeId, replayChallengeId, type ChallengeId } from '../storage/progressStorage';
 import type { ActiveEventSelection } from '../storage/activeEventStorage';
@@ -224,31 +224,6 @@ function nextQuestion() {
     }
 }
 
-function fillDebugAnswers(targetScore?: number) {
-    const allGameIds = games.map((g) => g.id);
-
-    if (targetScore !== undefined) {
-        const clampedScore = Math.max(0, Math.min(targetScore, state.questions.length));
-        const correctIndices = new Set(
-            shuffle([...state.questions.keys()]).slice(0, clampedScore),
-        );
-        state.answers = state.questions.map((question, i) => {
-            if (correctIndices.has(i)) return question.id;
-            const others = allGameIds.filter((id) => id !== question.id);
-            return others[Math.floor(Math.random() * others.length)]!;
-        });
-    } else {
-        state.answers = state.questions.map((question) => {
-            if (Math.random() < 0.5) return question.id;
-            const others = allGameIds.filter((id) => id !== question.id);
-            return others[Math.floor(Math.random() * others.length)]!;
-        });
-    }
-
-    state.currentIndex = state.questions.length - 1;
-    state.isAnswered = true;
-}
-
 export function useQuiz() {
     return {
         state,
@@ -274,6 +249,5 @@ export function useQuiz() {
         submitGuess,
         markQuizStarted,
         nextQuestion,
-        fillDebugAnswers,
     };
 }
