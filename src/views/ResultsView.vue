@@ -55,7 +55,7 @@
                                 v-for="(_, index) in state.answers"
                                 :key="index"
                                 class="result-square"
-                                :class="resultSquares[index] ? 'result-square--correct' : 'result-square--wrong'"
+                                :class="answerResults[index] ? 'result-square--correct' : 'result-square--wrong'"
                                 :title="`#${index + 1}: ${state.questions[index]?.name}`"
                             />
                         </div>
@@ -119,9 +119,9 @@
                                     <span class="fw-semibold me-2 text-nowrap">#{{ index + 1 }}</span>
                                     <span class="me-2 text-nowrap">
                                         <i
-                                            :class="state.questions[index]?.id === guessId ? 'bi bi-check-circle-fill text-success' : 'bi bi-x-circle-fill text-danger'"
+                                            :class="answerResults[index] ? 'bi bi-check-circle-fill text-success' : 'bi bi-x-circle-fill text-danger'"
                                             role="img"
-                                            :aria-label="state.questions[index]?.id === guessId ? 'Correct answer' : 'Incorrect answer'"
+                                            :aria-label="answerResults[index] ? 'Correct answer' : 'Incorrect answer'"
                                         />
                                     </span>
                                     <div>
@@ -134,10 +134,10 @@
                                             </template>
                                         </div>
                                         <div
-                                            v-if="state.questions[index]?.id !== guessId"
+                                            v-if="!answerResults[index]"
                                             class="text-muted small"
                                         >
-                                            You guessed: <em>{{ guessedGameName(guessId) }}</em>
+                                            You guessed: <em>{{ answerLabel(guessId) }}</em>
                                         </div>
                                     </div>
                                 </div>
@@ -171,27 +171,22 @@
 import { onMounted, computed, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuiz } from '../composables/useQuiz';
-import { SESSION_DATE_FORMATTED } from '../storage/dailyProgressStorage';
-import { guessedGameName } from '../functions';
+import { SESSION_DATE_FORMATTED } from '../utils/sessionDate';
+import { answerLabel } from '../utils/gameNames';
 import { formatUtcDate } from '../utils/date';
 import DailyCountdown from '../components/DailyCountdown.vue';
-import { SERIES_LIMIT } from '../composables/useQuiz';
+import { SERIES_LIMIT } from '../quiz/buildQuiz';
 import { MODE_COLOR, MODE_LABEL } from '../utils/modeStyle';
 
 
 const router = useRouter();
 const route = useRoute();
 const {
-    state, isDaily, isEventReplay, activeSpecialEvent, activeEventSelection,
-    startQuiz, startDailyQuiz, fillDebugAnswers,
+    state, isDaily, isEventReplay, isChallenge, challengeName, activeSpecialEvent, activeEventSelection,
+    answerResults, score,
 } = useQuiz();
 
-// True for both today's real daily quiz and a replay of a past event — anywhere the "gold"
-// (or event-recolored) challenge styling should apply.
-const isChallenge = computed(() => isDaily.value || isEventReplay.value);
-const challengeHeading = computed(() => (
-    activeSpecialEvent.value ? `${activeSpecialEvent.value.name} Challenge Complete!` : 'Daily Challenge Complete!'
-));
+const challengeHeading = computed(() => `${challengeName.value} Challenge Complete!`);
 // The date shown under the heading: today's date for the real daily quiz, or the specific
 // occurrence date being replayed — null (and hidden) for a plain random quiz.
 const displayDate = computed(() => {
@@ -200,42 +195,11 @@ const displayDate = computed(() => {
     return null;
 });
 
-onMounted(() => {
+onMounted(async () => {
     if (!import.meta.env.PROD) {
-        const params = route.query;
-        const scoreParam = 'fill-score' in params ? parseInt(params['fill-score'] as string, 10) : undefined;
-        const targetScore = scoreParam !== undefined && !isNaN(scoreParam) ? scoreParam : undefined;
-
-        if ('fill-novice' in params) {
-            startQuiz('novice');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-intermediate' in params) {
-            startQuiz('intermediate');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-advanced' in params) {
-            startQuiz('advanced');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-novice-daily' in params) {
-            startDailyQuiz('novice');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-intermediate-daily' in params) {
-            startDailyQuiz('intermediate');
-            fillDebugAnswers(targetScore);
-            return;
-        }
-        if ('fill-advanced-daily' in params) {
-            startDailyQuiz('advanced');
-            fillDebugAnswers(targetScore);
-            return;
-        }
+        // Dev-only: /results?fill-novice etc. jump straight to a filled-in quiz (see src/debug/fillQuiz.ts).
+        const { applyDebugFill } = await import('../debug/fillQuiz');
+        if (applyDebugFill(route.query)) return;
     }
 
     if (!state.isStarted || state.answers.length === 0) {
@@ -243,8 +207,6 @@ onMounted(() => {
     }
 });
 
-const resultSquares = computed(() => state.answers.map((id, i) => state.questions[i]?.id === id));
-const score = computed(() => resultSquares.value.filter(Boolean).length);
 const total = computed(() => state.answers.length);
 const scorePercent = computed(() => Math.round((score.value / total.value) * 100));
 const modeLabel = computed(() => MODE_LABEL[state.mode]);
@@ -256,7 +218,7 @@ function copyResults() {
         (displayDate.value ?? 'Random'),
         modeLabel.value,
     ];
-    const squareList = resultSquares.value.map(correct => correct ? '🟩' : '🟥');
+    const squareList = answerResults.value.map(correct => correct ? '🟩' : '🟥');
     const squares = [
         squareList.slice(0, 10).join(''),
         squareList.slice(10).join(''),
@@ -274,16 +236,20 @@ function copyResults() {
     });
 }
 
+// A series is "mastered" when the quiz asked the full SERIES_LIMIT questions from it and every one
+// was answered correctly. Series-override events (e.g. Cirno Day) ask far more than SERIES_LIMIT
+// questions from a single series, so they never award one.
 const masteredSeries = computed(() => {
-    const seriesCorrectCounts = new Map<string, number>();
-    for (let i = 0; i < state.questions.length; i++) {
-        const series = state.questions[i]?.series;
-        if (series && state.answers[i] === state.questions[i]?.id) {
-            seriesCorrectCounts.set(series, (seriesCorrectCounts.get(series) ?? 0) + 1);
-        }
-    }
-    return [...seriesCorrectCounts.entries()]
-        .filter(([, correct]) => correct === SERIES_LIMIT)
+    const tallies = new Map<string, { asked: number; correct: number }>();
+    state.questions.forEach((question, i) => {
+        if (!question.series) return;
+        const tally = tallies.get(question.series) ?? { asked: 0, correct: 0 };
+        tally.asked++;
+        if (answerResults.value[i]) tally.correct++;
+        tallies.set(question.series, tally);
+    });
+    return [...tallies.entries()]
+        .filter(([, { asked, correct }]) => asked === SERIES_LIMIT && correct === asked)
         .map(([series]) => series);
 });
 

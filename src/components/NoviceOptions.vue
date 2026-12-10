@@ -11,7 +11,7 @@
                 :aria-disabled="isAnswered ? 'true' : undefined"
                 @click="handleSelect($event, optionId)"
             >
-                <div>{{ guessedGameName(optionId) }}</div>
+                <div>{{ gameName(optionId) }}</div>
                 <div
                     v-if="isAnswered && optionId === correctId && songName"
                     class="small opacity-75"
@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { guessedGameName } from '../functions';
+import { gameName } from '../utils/gameNames';
 
 const props = defineProps<{
     options: number[]

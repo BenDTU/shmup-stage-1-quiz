@@ -21,7 +21,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { SongEntry } from '@/data/games';
+import type { SongEntry } from '../types';
 
 const props = defineProps<{ entry: SongEntry }>();
 

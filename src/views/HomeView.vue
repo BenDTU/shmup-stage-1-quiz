@@ -68,7 +68,7 @@
                         <button
                             class="btn btn-outline-warning btn-lg py-3 daily-btn"
                             style="width: auto"
-                            @click="viewChallengeResults"
+                            @click="openChallenge('results')"
                         >
                             <div class="fw-bold">
                                 View Full Results
@@ -86,7 +86,7 @@
                         <button
                             class="btn btn-outline-warning btn-lg py-3 daily-btn"
                             style="width: auto"
-                            @click="resumeChallenge"
+                            @click="openChallenge('quiz')"
                         >
                             <div class="fw-bold fs-5">
                                 Resume {{ challengeLabel }} {{ MODE_LABEL[challengeProgress.mode] }}
@@ -141,20 +141,21 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useQuiz, QUIZ_SIZE, NOVICE_OPTION_COUNT, INTERMEDIATE_OPTION_COUNT } from '@/composables/useQuiz';
-import { MODE_LABEL, MODE_COLOR } from '@/utils/modeStyle';
-import { getDailyProgress, wasProgressInvalidated, STORAGE_KEY } from '@/storage/dailyProgressStorage';
+import { useQuiz } from '../composables/useQuiz';
+import { QUIZ_SIZE, NOVICE_OPTION_COUNT, INTERMEDIATE_OPTION_COUNT } from '../quiz/buildQuiz';
+import { MODE_LABEL, MODE_COLOR } from '../utils/modeStyle';
 import {
-    getActiveEventSelection,
-    getEventProgress,
-    ACTIVE_EVENT_KEY,
-    EVENT_PROGRESS_KEY,
-} from '@/storage/eventProgressStorage';
-import { useActiveEvent } from '@/composables/useActiveEvent';
-import { totalSongs, totalShmups } from '@/data/games';
-import { upcomingEventCountdown, missedEventWindow } from '@/data/specialEvents';
-import type { QuizMode } from '@/types';
-import DailyCountdown from '@/components/DailyCountdown.vue';
+    getProgress,
+    hasStaleProgress,
+    todaysChallengeId,
+    replayChallengeId,
+    PROGRESS_KEY,
+} from '../storage/progressStorage';
+import { useActiveEvent } from '../composables/useActiveEvent';
+import { totalSongs, totalShmups } from '../data/games';
+import { upcomingEventCountdown, missedEventWindow } from '../data/specialEvents';
+import type { QuizMode } from '../types';
+import DailyCountdown from '../components/DailyCountdown.vue';
 
 const DIFFICULTY_MODES: { mode: QuizMode; subtitle: string }[] = [
     { mode: 'novice', subtitle: `Select from a list of ${NOVICE_OPTION_COUNT} games` },
@@ -166,11 +167,19 @@ const router = useRouter();
 const { startQuiz, startDailyQuiz, startEventReplay, resumeDailyQuiz, resumeEventReplay } = useQuiz();
 const { activeEventSelection, activeThemeEvent: activeEvent, setActiveEvent, clearActiveEvent } = useActiveEvent();
 
-const dailyProgress = ref(getDailyProgress());
-const eventProgress = ref(activeEventSelection.value ? getEventProgress(activeEventSelection.value) : null);
-const progressInvalidated = wasProgressInvalidated();
+// The challenge on offer: a replay of the event the visitor opted into, or else today's.
+const challengeId = computed(() => (
+    activeEventSelection.value ? replayChallengeId(activeEventSelection.value) : todaysChallengeId
+));
 
-const challengeProgress = computed(() => (activeEventSelection.value ? eventProgress.value : dailyProgress.value));
+// Saved progress lives in localStorage, which Vue can't watch; bump this to re-read it.
+const progressVersion = ref(0);
+const challengeProgress = computed(() => {
+    void progressVersion.value;
+    return getProgress(challengeId.value);
+});
+const progressInvalidated = hasStaleProgress(todaysChallengeId);
+
 const challengeLabel = computed(() => activeEvent.value?.name ?? 'Daily');
 const challengeHeading = computed(() => `${challengeLabel.value} Challenge`);
 
@@ -188,28 +197,13 @@ const dailyMessage = computed(() => {
     return 'Once per day - challenge the same set of songs as everyone else!';
 });
 
+// Another tab may have saved progress.
 function handleStorageChange(e: StorageEvent) {
-    if (e.key === null || e.key === STORAGE_KEY) {
-        dailyProgress.value = getDailyProgress();
-    }
-    if (e.key === null || e.key === ACTIVE_EVENT_KEY) {
-        activeEventSelection.value = getActiveEventSelection();
-    }
-    if (e.key === null || e.key === EVENT_PROGRESS_KEY) {
-        eventProgress.value = activeEventSelection.value ? getEventProgress(activeEventSelection.value) : null;
-    }
+    if (e.key === null || e.key === PROGRESS_KEY) progressVersion.value++;
 }
 
-onMounted(() => {
-    dailyProgress.value = getDailyProgress();
-    activeEventSelection.value = getActiveEventSelection();
-    eventProgress.value = activeEventSelection.value ? getEventProgress(activeEventSelection.value) : null;
-    window.addEventListener('storage', handleStorageChange);
-});
-
-onUnmounted(() => {
-    window.removeEventListener('storage', handleStorageChange);
-});
+onMounted(() => window.addEventListener('storage', handleStorageChange));
+onUnmounted(() => window.removeEventListener('storage', handleStorageChange));
 
 function begin(mode: QuizMode) {
     startQuiz(mode);
@@ -218,71 +212,39 @@ function begin(mode: QuizMode) {
 
 function activateMissedEvent() {
     if (!missedEventWindow) return;
-    const selection = { eventId: missedEventWindow.event.id, occurrenceDate: missedEventWindow.occurrenceDate };
-    setActiveEvent(selection);
-    eventProgress.value = getEventProgress(selection);
+    setActiveEvent({ eventId: missedEventWindow.event.id, occurrenceDate: missedEventWindow.occurrenceDate });
 }
 
 function backToDaily() {
     clearActiveEvent();
-    dailyProgress.value = getDailyProgress();
 }
 
 function beginChallenge(mode: QuizMode) {
+    // Progress can already exist if the quiz was started in another tab; show that rather than starting over.
+    if (getProgress(challengeId.value)) {
+        progressVersion.value++;
+        return;
+    }
     if (activeEventSelection.value) {
-        const existing = getEventProgress(activeEventSelection.value);
-        if (existing) {
-            eventProgress.value = existing;
-            return;
-        }
         startEventReplay(activeEventSelection.value, mode);
     } else {
-        const existing = getDailyProgress();
-        if (existing) {
-            dailyProgress.value = existing;
-            return;
-        }
         startDailyQuiz(mode);
     }
     router.push('/quiz');
 }
 
-function resumeChallenge() {
-    if (activeEventSelection.value) {
-        const current = getEventProgress(activeEventSelection.value);
-        if (!current || current.answers.length >= QUIZ_SIZE) {
-            eventProgress.value = current;
-            return;
-        }
-        resumeEventReplay();
+// Continues the unfinished challenge ('quiz') or shows the finished one ('results').
+function openChallenge(destination: 'quiz' | 'results') {
+    const progress = getProgress(challengeId.value);
+    const isFinished = !!progress && progress.answers.length >= QUIZ_SIZE;
+    const resumed = !!progress && isFinished === (destination === 'results')
+        && (activeEventSelection.value ? resumeEventReplay(activeEventSelection.value) : resumeDailyQuiz());
+    if (resumed) {
+        router.push(`/${destination}`);
     } else {
-        const current = getDailyProgress();
-        if (!current || current.answers.length >= QUIZ_SIZE) {
-            dailyProgress.value = current;
-            return;
-        }
-        resumeDailyQuiz();
+        // What's on screen is out of date (e.g. finished or cleared in another tab).
+        progressVersion.value++;
     }
-    router.push('/quiz');
-}
-
-function viewChallengeResults() {
-    if (activeEventSelection.value) {
-        const current = getEventProgress(activeEventSelection.value);
-        if (!current || current.answers.length < QUIZ_SIZE) {
-            eventProgress.value = current;
-            return;
-        }
-        resumeEventReplay();
-    } else {
-        const current = getDailyProgress();
-        if (!current || current.answers.length < QUIZ_SIZE) {
-            dailyProgress.value = current;
-            return;
-        }
-        resumeDailyQuiz();
-    }
-    router.push('/results');
 }
 </script>
 

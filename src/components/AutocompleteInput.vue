@@ -12,50 +12,43 @@
             autocorrect="off"
             spellcheck="false"
             aria-haspopup="listbox"
-            :aria-controls="isOpen && filteredGames.length > 0 ? `autocomplete-listbox-${instanceId}` : undefined"
+            :aria-controls="showList ? listboxId : undefined"
             aria-autocomplete="list"
-            :aria-expanded="isOpen && filteredGames.length > 0"
-            :aria-activedescendant="isOpen && highlightedIndex >= 0 && filteredGames[highlightedIndex] ? `autocomplete-option-${instanceId}-${filteredGames[highlightedIndex]!.id}` : undefined"
+            :aria-expanded="showList"
+            :aria-activedescendant="activeOptionId"
             @input="onInput"
-            @focus="onFocus"
+            @focus="isOpen = true"
             @blur="onBlur"
             @keydown="onKeydown"
         >
         <ul
-            v-if="isOpen && filteredGames.length > 0"
-            :id="`autocomplete-listbox-${instanceId}`"
+            v-if="showList"
+            :id="listboxId"
             role="listbox"
             tabindex="-1"
             class="list-group position-absolute w-100 autocomplete-dropdown shadow"
         >
             <li
-                v-for="(game, index) in filteredGames"
-                :id="`autocomplete-option-${instanceId}-${game.id}`"
-                :ref="(el) => { if (el) { optionRefs[index] = el as HTMLElement } else { optionRefs[index] = undefined } }"
-                :key="game.id"
+                v-for="(item, index) in items"
+                :id="optionId(item.id)"
+                :key="item.id"
                 role="option"
                 class="list-group-item list-group-item-action"
                 :class="{
-                    disabled: disabledGameIds.has(game.id) || seriesLimitedGameIds?.has(game.id),
-                    highlighted: index === highlightedIndex && !disabledGameIds.has(game.id) && !seriesLimitedGameIds?.has(game.id),
+                    disabled: item.unavailable,
+                    highlighted: !item.unavailable && index === highlightedIndex,
                 }"
-                :aria-selected="index === highlightedIndex && !disabledGameIds.has(game.id) && !seriesLimitedGameIds?.has(game.id)"
-                :aria-disabled="disabledGameIds.has(game.id) || seriesLimitedGameIds?.has(game.id) || undefined"
-                @mouseenter="onOptionMouseenter(index, game)"
-                @mousedown.prevent="selectGame(game)"
+                :aria-selected="!item.unavailable && index === highlightedIndex"
+                :aria-disabled="item.unavailable ? true : undefined"
+                @mouseenter="highlight(index)"
+                @mousedown.prevent="select(item)"
             >
-                {{ game.displayName }}
+                {{ item.displayName }}
                 <span
-                    v-if="disabledGameIds.has(game.id)"
+                    v-if="item.unavailable"
                     class="ms-2 badge text-bg-secondary"
                 >
-                    Already played
-                </span>
-                <span
-                    v-else-if="seriesLimitedGameIds?.has(game.id)"
-                    class="ms-2 badge text-bg-secondary"
-                >
-                    Series limit reached
+                    {{ item.unavailable }}
                 </span>
             </li>
         </ul>
@@ -63,13 +56,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, useId } from 'vue';
-import { games } from '../data/games';
-import { type GameListEntry } from '../types';
+import { ref, computed, watch, nextTick, useId, onBeforeUnmount } from 'vue';
+import { games, aliasesOf } from '../data/games';
 
 const props = defineProps<{
-    modelValue: number | null   // selected game id, or null for no selection
+    /**
+     * The selected game id, or null. The typed text is owned by this component and the selection
+     * is derived from it, so this is only ever reported (via v-model), not pushed back into the box.
+     */
+    modelValue: number | null
+    /** Games already asked this quiz: listed, but not selectable. */
     disabledGameIds: Set<number>
+    /** Games from a series that has used up its allowance: listed, but not selectable. */
     seriesLimitedGameIds?: Set<number>
     disabled?: boolean
 }>();
@@ -79,133 +77,118 @@ const emit = defineEmits<{
     submit: []
 }>();
 
+interface SearchableGame {
+    id: number
+    name: string
+    aliases: string[]
+}
+
+// Built once: the game list doesn't change while the page is open.
+const searchable: SearchableGame[] = games.map((game) => ({ id: game.id, name: game.name, aliases: aliasesOf(game) }));
+
+// An alias is searchable and selectable both on its own and in the "Name (Alias)" form that picking it fills in.
+const aliasLabel = (game: SearchableGame, alias: string) => `${game.name} (${alias})`;
+
+interface Item {
+    id: number
+    displayName: string
+    /** Why the game can't be picked (shown as a badge), if it can't. */
+    unavailable: string | null
+}
+
+function unavailableReason(id: number): string | null {
+    if (props.disabledGameIds.has(id)) return 'Already played';
+    if (props.seriesLimitedGameIds?.has(id)) return 'Series limit reached';
+    return null;
+}
+
 const instanceId = useId();
+const listboxId = `autocomplete-listbox-${instanceId}`;
+const optionId = (gameId: number) => `autocomplete-option-${instanceId}-${gameId}`;
+
+const inputRef = ref<HTMLInputElement | null>(null);
+const inputText = ref(games.find((g) => g.id === props.modelValue)?.name ?? '');
 const isOpen = ref(false);
 const highlightedIndex = ref(-1);
-const inputRef = ref<HTMLInputElement | null>(null);
-const inputText = ref('');
-const internalUpdate = ref(false);
-
-watch(
-    () => props.modelValue,
-    (newId) => {
-        if (internalUpdate.value) {
-            internalUpdate.value = false;
-            return;
-        }
-        if (newId === null) {
-            inputText.value = '';
-        } else {
-            const game = games.find((g) => g.id === newId);
-            if (game) inputText.value = game.name;
-        }
-    },
-    { immediate: true },
-);
 
 defineExpose({
     focus: () => inputRef.value?.focus(),
 });
 
-type AutocompleteItem = GameListEntry & { displayName: string };
-
-const allGames = computed<GameListEntry[]>(() =>
-    games.map(({ id, name, alias, series }) => ({ id, name, alias, series })),
-);
-
-const filteredGames = computed<AutocompleteItem[]>(() => {
+const items = computed<Item[]>(() => {
     const query = inputText.value.toLowerCase().trim();
-    if (!query) return allGames.value.map((g) => ({ ...g, displayName: g.name }));
-    return allGames.value
-        .filter((g) => {
-            if (g.name.toLowerCase().includes(query)) return true;
-            const aliases = Array.isArray(g.alias) ? g.alias : g.alias ? [g.alias] : [];
-            return aliases.some(
-                (a) =>
-                    a.toLowerCase().includes(query) ||
-                    `${g.name} (${a})`.toLowerCase().includes(query),
-            );
-        })
-        .map((g) => {
-            if (g.name.toLowerCase().includes(query)) return { ...g, displayName: g.name };
-            const aliases = Array.isArray(g.alias) ? g.alias : g.alias ? [g.alias] : [];
-            const matchedAlias = aliases.find(
-                (a) =>
-                    a.toLowerCase().includes(query) ||
-                    `${g.name} (${a})`.toLowerCase().includes(query),
-            );
-            return { ...g, displayName: matchedAlias ? `${g.name} (${matchedAlias})` : g.name };
-        });
+    const result: Item[] = [];
+    for (const game of searchable) {
+        let displayName = game.name;
+        if (query && !game.name.toLowerCase().includes(query)) {
+            const alias = game.aliases.find((a) => a.toLowerCase().includes(query) || aliasLabel(game, a).toLowerCase().includes(query));
+            if (alias === undefined) continue;
+            displayName = aliasLabel(game, alias);
+        }
+        result.push({ id: game.id, displayName, unavailable: unavailableReason(game.id) });
+    }
+    return result;
 });
 
-function matchGameToText(text: string): number | null {
-    const lower = text.toLowerCase().trim();
-    for (const g of allGames.value) {
-        if (g.name.toLowerCase() === lower) return g.id;
-        const aliases = Array.isArray(g.alias) ? g.alias : g.alias ? [g.alias] : [];
-        if (aliases.some((a) => `${g.name} (${a})`.toLowerCase() === lower)) return g.id;
-    }
-    return null;
-}
+const showList = computed(() => isOpen.value && items.value.length > 0);
+const activeOptionId = computed(() => {
+    const item = items.value[highlightedIndex.value];
+    return showList.value && item ? optionId(item.id) : undefined;
+});
 
-watch(inputText, (text) => {
-    const matchedId = matchGameToText(text);
-    const isSelectable = matchedId !== null
-        && !props.disabledGameIds.has(matchedId)
-        && !props.seriesLimitedGameIds?.has(matchedId);
-    internalUpdate.value = true;
-    emit('update:modelValue', isSelectable ? matchedId : null);
-    queueMicrotask(() => {
-        if (internalUpdate.value) {
-            internalUpdate.value = false;
-        }
-    });
-}, { flush: 'sync' });
+// The game the text exactly names (its name, or "Name (Alias)"), if it can be picked.
+const selectedId = computed<number | null>(() => {
+    const text = inputText.value.toLowerCase().trim();
+    const game = searchable.find((g) => g.name.toLowerCase() === text || g.aliases.some((a) => aliasLabel(g, a).toLowerCase() === text));
+    return game && !unavailableReason(game.id) ? game.id : null;
+});
 
-function selectGame(game: AutocompleteItem) {
-    if (props.disabledGameIds.has(game.id)) return;
-    if (props.seriesLimitedGameIds?.has(game.id)) return;
-    inputText.value = game.displayName;
+// Sync, so a submit in the same tick as a keystroke already sees the selection.
+watch(selectedId, (id) => emit('update:modelValue', id), { immediate: true, flush: 'sync' });
+
+function close() {
     isOpen.value = false;
     highlightedIndex.value = -1;
+}
+
+function select(item: Item) {
+    if (item.unavailable) return;
+    inputText.value = item.displayName;
+    close();
+}
+
+function scrollHighlightedIntoView() {
+    const item = items.value[highlightedIndex.value];
+    if (item) document.getElementById(optionId(item.id))?.scrollIntoView({ block: 'nearest' });
+}
+
+function highlight(index: number) {
+    if (!items.value[index]?.unavailable) highlightedIndex.value = index;
+}
+
+// Moves the highlight to the next selectable option in the given direction, if there is one.
+function moveHighlight(step: 1 | -1) {
+    let index = highlightedIndex.value + step;
+    while (items.value[index]?.unavailable) index += step;
+    if (items.value[index]) {
+        highlightedIndex.value = index;
+        nextTick(scrollHighlightedIntoView);
+    }
 }
 
 function onInput(event: Event) {
     inputText.value = (event.target as HTMLInputElement).value;
     isOpen.value = true;
-    const firstEnabled = filteredGames.value.findIndex(
-        (g) => !props.disabledGameIds.has(g.id) && !props.seriesLimitedGameIds?.has(g.id),
-    );
-    highlightedIndex.value = firstEnabled >= 0 ? firstEnabled : -1;
-    if (firstEnabled >= 0) {
-        nextTick(() => {
-            scrollHighlightedIntoView();
-        });
-    }
+    highlightedIndex.value = items.value.findIndex((item) => !item.unavailable);
+    nextTick(scrollHighlightedIntoView);
 }
 
-function onFocus() {
-    isOpen.value = true;
-}
-
+// Delayed so that a click on an option (which blurs the input first) still lands.
+let blurTimer: ReturnType<typeof setTimeout> | undefined;
 function onBlur() {
-    setTimeout(() => {
-        isOpen.value = false;
-        highlightedIndex.value = -1;
-    }, 150);
+    blurTimer = setTimeout(close, 150);
 }
-
-const optionRefs = ref<(HTMLElement | undefined)[]>([]);
-
-function scrollHighlightedIntoView() {
-    const el = optionRefs.value[highlightedIndex.value];
-    if (el) el.scrollIntoView({ block: 'nearest' });
-}
-
-function onOptionMouseenter(index: number, game: AutocompleteItem) {
-    if (props.disabledGameIds.has(game.id) || props.seriesLimitedGameIds?.has(game.id)) return;
-    highlightedIndex.value = index;
-}
+onBeforeUnmount(() => clearTimeout(blurTimer));
 
 function onKeydown(event: KeyboardEvent) {
     if (!isOpen.value) {
@@ -218,52 +201,32 @@ function onKeydown(event: KeyboardEvent) {
         return;
     }
 
-    const enabledGames = filteredGames.value.filter(
-        (g) => !props.disabledGameIds.has(g.id) && !props.seriesLimitedGameIds?.has(g.id),
-    );
-
-    if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        let next = highlightedIndex.value + 1;
-        while (next < filteredGames.value.length) {
-            const game = filteredGames.value[next];
-            if (!game || (!props.disabledGameIds.has(game.id) && !props.seriesLimitedGameIds?.has(game.id))) break;
-            next++;
-        }
-        if (next < filteredGames.value.length) {
-            highlightedIndex.value = next;
-            nextTick(() => scrollHighlightedIntoView());
-        }
-    } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        let prev = highlightedIndex.value - 1;
-        while (prev >= 0) {
-            const game = filteredGames.value[prev];
-            if (!game || (!props.disabledGameIds.has(game.id) && !props.seriesLimitedGameIds?.has(game.id))) break;
-            prev--;
-        }
-        if (prev >= 0) {
-            highlightedIndex.value = prev;
-            nextTick(() => scrollHighlightedIntoView());
-        }
-    } else if (event.key === 'Enter') {
-        event.preventDefault();
-        if (highlightedIndex.value >= 0) {
-            const game = filteredGames.value[highlightedIndex.value];
-            if (game && !props.disabledGameIds.has(game.id) && !props.seriesLimitedGameIds?.has(game.id)) {
-                selectGame(game);
+    switch (event.key) {
+        case 'ArrowDown':
+            event.preventDefault();
+            moveHighlight(1);
+            break;
+        case 'ArrowUp':
+            event.preventDefault();
+            moveHighlight(-1);
+            break;
+        case 'Enter': {
+            event.preventDefault();
+            const highlighted = items.value[highlightedIndex.value];
+            const selectable = items.value.filter((item) => !item.unavailable);
+            if (highlighted) {
+                select(highlighted);
+            } else if (selectable.length === 1) {
+                select(selectable[0]!);
+            } else {
+                emit('submit');
             }
-        } else if (enabledGames.length === 1 && enabledGames[0]) {
-            selectGame(enabledGames[0]);
-        } else {
-            emit('submit');
+            break;
         }
-    } else if (event.key === 'Escape') {
-        isOpen.value = false;
-        highlightedIndex.value = -1;
-    } else if (event.key === 'Tab') {
-        isOpen.value = false;
-        highlightedIndex.value = -1;
+        case 'Escape':
+        case 'Tab':
+            close();
+            break;
     }
 }
 </script>

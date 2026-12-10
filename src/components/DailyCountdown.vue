@@ -13,7 +13,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { SESSION_DATE } from '../storage/dailyProgressStorage';
+import { SESSION_DATE } from '../utils/sessionDate';
 
 function getMsUntilMidnightUTC(now: Date): number {
     const midnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
@@ -32,7 +32,7 @@ const expired = computed(() => now.value.toISOString().slice(0, 10) !== SESSION_
 const timeUntilNextDaily = computed(() => formatCountdown(getMsUntilMidnightUTC(now.value)));
 
 // Full page reload is intentional — it re-initialises SESSION_DATE and DATA_VERSION
-// in dailyProgressStorage so the new day's quiz is picked up correctly.
+// so the new day's quiz is picked up correctly.
 function refresh() {
     window.location.href = '/';
 }

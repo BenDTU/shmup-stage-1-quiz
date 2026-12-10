@@ -183,7 +183,7 @@ export default tseslint.config(
             '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
             '@stylistic/object-curly-spacing': ['error', 'always'],
             'vue/html-indent': ['error', 4],
-            'vue/script-indent': ['error', 4],
+            'vue/script-indent': ['error', 4, { switchCase: 1 }],
             'vue/block-order': ['error', { order: ['template', 'script', 'style'] }],
         },
     },
