@@ -274,16 +274,20 @@ function copyResults() {
     });
 }
 
+// A series is "mastered" when the quiz asked the full SERIES_LIMIT questions from it and every one
+// was answered correctly. Series-override events (e.g. Cirno Day) ask far more than SERIES_LIMIT
+// questions from a single series, so they never award one.
 const masteredSeries = computed(() => {
-    const seriesCorrectCounts = new Map<string, number>();
-    for (let i = 0; i < state.questions.length; i++) {
-        const series = state.questions[i]?.series;
-        if (series && state.answers[i] === state.questions[i]?.id) {
-            seriesCorrectCounts.set(series, (seriesCorrectCounts.get(series) ?? 0) + 1);
-        }
-    }
-    return [...seriesCorrectCounts.entries()]
-        .filter(([, correct]) => correct === SERIES_LIMIT)
+    const tallies = new Map<string, { asked: number; correct: number }>();
+    state.questions.forEach((question, i) => {
+        if (!question.series) return;
+        const tally = tallies.get(question.series) ?? { asked: 0, correct: 0 };
+        tally.asked++;
+        if (state.answers[i] === question.id) tally.correct++;
+        tallies.set(question.series, tally);
+    });
+    return [...tallies.entries()]
+        .filter(([, { asked, correct }]) => asked === SERIES_LIMIT && correct === asked)
         .map(([series]) => series);
 });
 
