@@ -1,4 +1,4 @@
-name: Unit tests
+name: Type check and unit tests
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    name: Offline unit tests
+    name: Type check and offline unit tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,6 +22,9 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
+
+      - name: Type check
+        run: yarn type-check
 
       # Everything except games.test.ts, which makes real YouTube requests and has its own
       # workflow (validate-game-data.yml).
