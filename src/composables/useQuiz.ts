@@ -71,6 +71,13 @@ const isFinished = computed(
         state.currentIndex === state.questions.length - 1,
 );
 
+// Whether each answer given so far was correct (index-aligned with state.questions).
+const answerResults = computed<boolean[]>(
+    () => state.answers.map((answer, i) => answer === state.questions[i]?.id),
+);
+
+const score = computed(() => answerResults.value.filter(Boolean).length);
+
 // IDs of games already shown as questions (excluding the current question)
 const usedGameIds = computed<Set<number>>(
     () => new Set(state.questions.slice(0, state.currentIndex).map((g) => g.id)),
@@ -113,7 +120,7 @@ const seriesJustCompletedMajorityCorrect = computed<boolean>(() => {
     for (let i = 0; i <= state.currentIndex; i++) {
         if (state.questions[i]?.series === series) {
             total++;
-            if (state.answers[i] === state.questions[i]?.id) correct++;
+            if (answerResults.value[i]) correct++;
         }
     }
     return total > 0 && correct > total / 2;
@@ -253,6 +260,8 @@ export function useQuiz() {
         activeSpecialEvent,
         activeEventSelection,
         isFinished,
+        answerResults,
+        score,
         usedGameIds,
         seriesLimitedGameIds,
         seriesJustCompleted,

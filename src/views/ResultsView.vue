@@ -55,7 +55,7 @@
                                 v-for="(_, index) in state.answers"
                                 :key="index"
                                 class="result-square"
-                                :class="resultSquares[index] ? 'result-square--correct' : 'result-square--wrong'"
+                                :class="answerResults[index] ? 'result-square--correct' : 'result-square--wrong'"
                                 :title="`#${index + 1}: ${state.questions[index]?.name}`"
                             />
                         </div>
@@ -119,9 +119,9 @@
                                     <span class="fw-semibold me-2 text-nowrap">#{{ index + 1 }}</span>
                                     <span class="me-2 text-nowrap">
                                         <i
-                                            :class="state.questions[index]?.id === guessId ? 'bi bi-check-circle-fill text-success' : 'bi bi-x-circle-fill text-danger'"
+                                            :class="answerResults[index] ? 'bi bi-check-circle-fill text-success' : 'bi bi-x-circle-fill text-danger'"
                                             role="img"
-                                            :aria-label="state.questions[index]?.id === guessId ? 'Correct answer' : 'Incorrect answer'"
+                                            :aria-label="answerResults[index] ? 'Correct answer' : 'Incorrect answer'"
                                         />
                                     </span>
                                     <div>
@@ -134,7 +134,7 @@
                                             </template>
                                         </div>
                                         <div
-                                            v-if="state.questions[index]?.id !== guessId"
+                                            v-if="!answerResults[index]"
                                             class="text-muted small"
                                         >
                                             You guessed: <em>{{ answerLabel(guessId) }}</em>
@@ -183,6 +183,7 @@ const router = useRouter();
 const route = useRoute();
 const {
     state, isDaily, isEventReplay, isChallenge, challengeName, activeSpecialEvent, activeEventSelection,
+    answerResults, score,
     startQuiz, startDailyQuiz, fillDebugAnswers,
 } = useQuiz();
 
@@ -238,8 +239,6 @@ onMounted(() => {
     }
 });
 
-const resultSquares = computed(() => state.answers.map((id, i) => state.questions[i]?.id === id));
-const score = computed(() => resultSquares.value.filter(Boolean).length);
 const total = computed(() => state.answers.length);
 const scorePercent = computed(() => Math.round((score.value / total.value) * 100));
 const modeLabel = computed(() => MODE_LABEL[state.mode]);
@@ -251,7 +250,7 @@ function copyResults() {
         (displayDate.value ?? 'Random'),
         modeLabel.value,
     ];
-    const squareList = resultSquares.value.map(correct => correct ? '🟩' : '🟥');
+    const squareList = answerResults.value.map(correct => correct ? '🟩' : '🟥');
     const squares = [
         squareList.slice(0, 10).join(''),
         squareList.slice(10).join(''),
@@ -278,7 +277,7 @@ const masteredSeries = computed(() => {
         if (!question.series) return;
         const tally = tallies.get(question.series) ?? { asked: 0, correct: 0 };
         tally.asked++;
-        if (state.answers[i] === question.id) tally.correct++;
+        if (answerResults.value[i]) tally.correct++;
         tallies.set(question.series, tally);
     });
     return [...tallies.entries()]

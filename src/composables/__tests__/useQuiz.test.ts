@@ -72,6 +72,16 @@ describe('random quiz', () => {
         expect(quiz.state.isAnswered).toBe(true);
     });
 
+    it('tracks which answers were right, and the score', async () => {
+        const { quiz } = await loadAt(NON_EVENT_DAY);
+        quiz.startQuiz('advanced');
+        expect(quiz.answerResults.value).toEqual([]);
+        expect(quiz.score.value).toBe(0);
+        answer(quiz, 5, (i) => i % 2 === 0);
+        expect(quiz.answerResults.value).toEqual([true, false, true, false, true]);
+        expect(quiz.score.value).toBe(3);
+    });
+
     it('nextQuestion advances and clears the answered flag, and stops at the last question', async () => {
         const { quiz } = await loadAt(NON_EVENT_DAY);
         quiz.startQuiz('advanced');

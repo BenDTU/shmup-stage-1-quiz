@@ -20,7 +20,7 @@
                     <span
                         class="small"
                         :class="isChallenge ? 'text-warning-emphasis opacity-75' : 'text-muted'"
-                    >Score: {{ state.answers.filter((id, i) => state.questions[i]?.id === id).length }} / {{ state.answers.length }}</span>
+                    >Score: {{ score }} / {{ state.answers.length }}</span>
                 </div>
                 <div
                     class="progress mb-4"
@@ -166,7 +166,7 @@ import { AnswerType, SKIPPED, type AdvancedFeedbackDetails } from '../types';
 
 const router = useRouter();
 const {
-    state, isResumed, isChallenge, challengeName, isFinished,
+    state, isResumed, isChallenge, challengeName, isFinished, answerResults, score,
     usedGameIds, seriesLimitedGameIds, seriesJustCompleted, seriesJustCompletedMajorityCorrect,
     submitGuess, markQuizStarted, nextQuestion,
 } = useQuiz();
@@ -195,11 +195,7 @@ function setFeedback(value: 'correct' | 'wrong') {
 }
 
 function setFeedbackFromAnswer() {
-    setFeedback(
-        state.answers[state.currentIndex] === state.questions[state.currentIndex]?.id
-            ? 'correct'
-            : 'wrong',
-    );
+    setFeedback(isAnswerCorrect.value ? 'correct' : 'wrong');
 }
 
 onMounted(() => {
@@ -217,7 +213,7 @@ const userAnswerType = computed<AnswerType>(() => {
     return AnswerType.Incorrect;
 });
 
-const isAnswerCorrect = computed(() => state.questions[state.currentIndex]?.id === state.answers[state.currentIndex]);
+const isAnswerCorrect = computed(() => answerResults.value[state.currentIndex] === true);
 
 const isAlmostCorrect = computed(() => {
     const answerId = state.answers[state.currentIndex];
