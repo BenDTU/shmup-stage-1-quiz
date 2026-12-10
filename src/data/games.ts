@@ -101,6 +101,8 @@ export const gameEntries: GameEntry[] = [
         songSource: {
             songName: 'Mission 1',
             arrangements: [
+                // FIXME: same videoId as the Air Buster Arcade arrangement below (and neither sets a
+                // startTime), so one of them is probably a copy-paste error. Needs investigating.
                 { source: 'Arcade', videoId: '9NpFVWZQYXk' },
                 { source: 'SNES', videoId: 'Z7xuMFm732M' },
             ],
@@ -112,6 +114,7 @@ export const gameEntries: GameEntry[] = [
         songSource: {
             songName: 'Seaside Front',
             arrangements: [
+                // FIXME: same videoId as the Acrobat Mission Arcade arrangement above — see note there.
                 { source: 'Arcade', videoId: '9NpFVWZQYXk' },
                 { source: 'Mega Drive', videoId: '8ipAllxpgMs' },
                 { source: 'PC Engine', videoId: 'a31IUDPILV0' },
@@ -602,7 +605,9 @@ export const gameEntries: GameEntry[] = [
             { songName: 'Swamplands stage', videoId: '00JwDgLdAMw', startTime: 43, endTime: 145 },
             { songName: 'Underwater stage', videoId: '00JwDgLdAMw', startTime: 223, endTime: 318 },
             { songName: 'Desert stage', videoId: '00JwDgLdAMw', startTime: 319, endTime: 397 },
-            { songName: 'Jungle stage', videoId: '00JwDgLdAMw', startTime: 398, endTime: 304 },
+            // TODO: endTime was 304, which is before startTime (so the track never stopped). Removed
+            // for now (plays to the end of the video) — set the real end of the jungle stage.
+            { songName: 'Jungle stage', videoId: '00JwDgLdAMw', startTime: 398 },
         ],
     },
     {
