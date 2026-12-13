@@ -268,13 +268,13 @@ export const gameEntries: GameEntry[] = [
         songSource: {
             songName: 'Qygenomics',
             arrangements: [
+                { source: 'Original', videoId: 'dTbpYrrSRPY' },
                 {
-                    source: 'Original',
-                    // TODO: find a suitable replacement video for the Original arrangement. The official
-                    // soundtrack upload went down in the game data integrity test, so it's disabled for now.
-                    // videoId: 'dTbpYrrSRPY',
+                    source: 'Double Action',
+                    // TODO: find a suitable replacement video for the Double Action arrangement. The official
+                    // soundtrack upload is now blocked in all regions, so it's disabled for now.
+                    // videoId: 'SBuLibossds',
                 },
-                { source: 'Double Action', videoId: 'SBuLibossds' },
             ],
         },
     },
@@ -1042,7 +1042,7 @@ export const gameEntries: GameEntry[] = [
     {
         name: 'Gunvein',
         // TODO: find a suitable replacement video for Highway Chaos. The official soundtrack upload
-        // went down in the game data integrity test, so it's disabled for now.
+        // is now blocked in all regions, so it's disabled for now.
         // songSource: { songName: 'Highway Chaos', videoId: 'vpYeipFZ0kQ' },
         songSource: { songName: 'Highway Chaos' },
     },
