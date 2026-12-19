@@ -20,7 +20,7 @@
                     <span
                         class="small"
                         :class="isChallenge ? 'text-warning-emphasis opacity-75' : 'text-muted'"
-                    >Score: {{ state.answers.filter((id, i) => state.questions[i]?.id === id).length }} / {{ state.answers.length }}</span>
+                    >Score: {{ score }} / {{ state.answers.length }}</span>
                 </div>
                 <div
                     class="progress mb-4"
@@ -160,13 +160,13 @@ import AutocompleteInput from '../components/AutocompleteInput.vue';
 import NoviceOptions from '../components/NoviceOptions.vue';
 import AnswerFeedback from '../components/AnswerFeedback.vue';
 import { useQuiz } from '../composables/useQuiz';
-import { guessedGameName } from '../functions';
-import { games } from '../data/games';
-import { AnswerType, type AdvancedFeedbackDetails } from '../types';
+import { answerLabel } from '../utils/gameNames';
+import { findGame } from '../data/games';
+import { AnswerType, SKIPPED, type AdvancedFeedbackDetails } from '../types';
 
 const router = useRouter();
 const {
-    state, isDaily, isResumed, isEventReplay, activeSpecialEvent, isFinished,
+    state, isResumed, isChallenge, challengeName, isFinished, answerResults, score,
     usedGameIds, seriesLimitedGameIds, seriesJustCompleted, seriesJustCompletedMajorityCorrect,
     submitGuess, markQuizStarted, nextQuestion,
 } = useQuiz();
@@ -178,15 +178,11 @@ const autocompleteRef = ref<{ focus: () => void } | null>(null);
 const feedbackState = ref<'correct' | 'wrong' | null>(null);
 let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
-// True for both today's real daily quiz and a replay of a past event — anywhere the "gold"
-// (or event-recolored) challenge styling should apply.
-const isChallenge = computed(() => isDaily.value || isEventReplay.value);
-const challengeHeading = computed(() => (activeSpecialEvent.value ? `${activeSpecialEvent.value.name} Challenge!` : 'Daily Challenge!'));
+const challengeHeading = computed(() => `${challengeName.value} Challenge!`);
 
 function handleAudioUnlocked() {
     audioUnlocked.value = true;
     markQuizStarted();
-    isResumed.value = false;
 }
 
 function setFeedback(value: 'correct' | 'wrong') {
@@ -199,11 +195,7 @@ function setFeedback(value: 'correct' | 'wrong') {
 }
 
 function setFeedbackFromAnswer() {
-    setFeedback(
-        state.answers[state.currentIndex] === state.questions[state.currentIndex]?.id
-            ? 'correct'
-            : 'wrong',
-    );
+    setFeedback(isAnswerCorrect.value ? 'correct' : 'wrong');
 }
 
 onMounted(() => {
@@ -221,22 +213,21 @@ const userAnswerType = computed<AnswerType>(() => {
     return AnswerType.Incorrect;
 });
 
-const isAnswerCorrect = computed(() => state.questions[state.currentIndex]?.id === state.answers[state.currentIndex]);
+const isAnswerCorrect = computed(() => answerResults.value[state.currentIndex] === true);
 
 const isAlmostCorrect = computed(() => {
     const answerId = state.answers[state.currentIndex];
-    if (!answerId || answerId === -1) return false;
+    if (!answerId || answerId === SKIPPED) return false;
     const correctSeries = currentQuestion.value?.series;
     if (correctSeries === undefined) return false;
-    const guessedGame = games.find((g) => g.id === answerId);
-    return guessedGame?.series === correctSeries;
+    return findGame(answerId)?.series === correctSeries;
 });
 
 const advancedFeedbackDetails = computed<AdvancedFeedbackDetails>(() => ({
     songName: currentQuestion.value?.songName ?? '',
     gameName: currentQuestion.value?.name ?? '',
     source: currentQuestion.value?.source,
-    guessedName: guessedGameName(state.answers[state.currentIndex]!),
+    guessedName: answerLabel(state.answers[state.currentIndex]!),
 }));
 
 // Only allow submitting a guess that corresponds to an available game in the pool
@@ -271,7 +262,7 @@ async function handleSkipClick(event: MouseEvent) {
     if (state.isAnswered) return;
     // event.detail is 0 for keyboard-triggered clicks (Enter/Space) and ≥1 for mouse clicks
     const isKeyboard = event.detail === 0;
-    submitGuess(-1);
+    submitGuess(SKIPPED);
     setFeedback('wrong');
     if (isKeyboard) {
         await nextTick();

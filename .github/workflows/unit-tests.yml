@@ -1,0 +1,32 @@
+name: Type check and unit tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Type check and offline unit tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Type check
+        run: yarn type-check
+
+      # Everything except games.test.ts, which makes real YouTube requests and has its own
+      # workflow (validate-game-data.yml).
+      - name: Run offline tests
+        run: yarn test:offline
