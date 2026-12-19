@@ -1766,7 +1766,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Repeated Tragedy',
             arrangements: [
                 {
-                    source: 'Original',
+                    source: 'Arcade',
                     videoId: 'zDS4EMmETsE',
                 },
                 {
