@@ -326,7 +326,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Alignment (Planet)',
             arrangements: [
                 { source: 'Arcade', videoId: 'Z9ZFeHa-pns' },
-                { source: 'Super Nintendo', videoId: '2ZALXraGc_A', startTime: 4, endTime: 17 },
+                { source: 'SNES', videoId: '2ZALXraGc_A', startTime: 4, endTime: 17 },
             ],
         },
     },
@@ -631,7 +631,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'First Encounter',
             arrangements: [
                 { source: 'Arcade', videoId: 'GU4z00gXU_E' },
-                { source: 'Super Nintendo', videoId: '2LLrf6Vk-Dk' },
+                { source: 'SNES', videoId: '2LLrf6Vk-Dk' },
             ],
         },
     },
@@ -907,7 +907,7 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Sand Storm',
             arrangements: [
                 { source: 'Arcade', videoId: 'WXcYUbS56Ho' },
-                { source: 'Super Nintendo', videoId: 'd_w43Ew_-jI' },
+                { source: 'SNES', videoId: 'd_w43Ew_-jI' },
             ],
         },
     },
@@ -1376,11 +1376,11 @@ export const gameEntries: GameEntry[] = [
             songName: 'To Shinju Forest',
             arrangements: [
                 {
-                    source: '1.0',
+                    source: 'V1.0',
                     videoId: 'F9D-NmXX_h4',
                 },
                 {
-                    source: '1.5',
+                    source: 'V1.5',
                     videoId: '-NQDwvJqu6w',
                 },
                 {
@@ -1481,7 +1481,7 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'Q2QWtH8HPi0',
                 },
                 {
-                    source: 'Super Nintendo',
+                    source: 'SNES',
                     videoId: 'r8u0HF_wRuE',
                 },
             ],
@@ -1740,7 +1740,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Gallantry',
             arrangements: [
                 {
-                    source: 'Original',
+                    source: 'Arcade',
                     videoId: 'vaGenJ5GXxE',
                 },
                 {
@@ -1748,7 +1748,7 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'vtOHNnZKlCI',
                 },
                 {
-                    source: 'Super Nintendo',
+                    source: 'SNES',
                     videoId: 'zSqXP-ITmv8',
                 },
                 {
@@ -1983,7 +1983,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Stage 1',
             arrangements: [
                 {
-                    source: 'Original',
+                    source: 'Arcade',
                     videoId: '4tk9RUiRplw',
                 },
                 {
@@ -2233,7 +2233,7 @@ export const gameEntries: GameEntry[] = [
         // Song has no official name, is used in different stages in Arcade / Super Nintendo
         songSource: [
             { songName: 'Stages 1, 4 & Ending', arrangements: [{ source: 'Arcade', videoId: 'Zi0fezKPdH0' }] },
-            { songName: 'Stages 1, 3 & 5', arrangements: [{ source: 'Super Nintendo', videoId: 'g3L79GW6T7s' }] },
+            { songName: 'Stages 1, 3 & 5', arrangements: [{ source: 'SNES', videoId: 'g3L79GW6T7s' }] },
         ],
     },
     {
@@ -2304,7 +2304,7 @@ export const gameEntries: GameEntry[] = [
         name: 'Super SWIV', // Super SWIV is SNES title, Firepower 2000 is US SNES title, Mega SWIV is Genesis / Mega Drive title
         alias: ['Firepower 2000', 'Mega SWIV'],
         songSource: [
-            { songName: 'Stage 1', arrangements: [{ source: 'Super Nintendo', videoId: 't5IEOuoVOYo' }] },
+            { songName: 'Stage 1', arrangements: [{ source: 'SNES', videoId: 't5IEOuoVOYo' }] },
             { songName: 'Stage 1 & 6', arrangements: [{ source: 'Mega Drive', videoId: 'fSoAOxs5ZCk' }] },
         ],
     },
@@ -2722,7 +2722,7 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'DZnMcxaTI5Q',
                 },
                 {
-                    source: 'Super Nintendo',
+                    source: 'SNES',
                     videoId: 'zSFm_EaLRmQ',
                 },
             ],
