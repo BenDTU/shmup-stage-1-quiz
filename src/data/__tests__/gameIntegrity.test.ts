@@ -34,9 +34,9 @@ function videoUses(): VideoUse[] {
 
 // Videos that two *different* games share without either one setting a startTime — almost always
 // a copy-paste error, since a genuinely shared video (e.g. a multi-game compilation) needs
-// startTimes to tell the tracks apart. Known cases still to be investigated are listed here; the
-// test below fails if one of them stops being a duplicate, so this list can't go stale.
-const KNOWN_SUSPECT_SHARED_VIDEOS = new Set(['9NpFVWZQYXk']); // Acrobat Mission / Air Buster (Arcade)
+// startTimes to tell the tracks apart. A case that is under investigation can be listed here; the
+// test below fails if a listed video stops being a duplicate, so the list can't go stale.
+const KNOWN_SUSPECT_SHARED_VIDEOS = new Set<string>();
 
 describe('Game data integrity', () => {
     it('game names are unique', () => {
