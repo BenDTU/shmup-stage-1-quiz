@@ -1682,6 +1682,12 @@ export const gameEntries: GameEntry[] = [
                     source: 'Dimensions',
                     videoId: 'bK7gkCTRdaw',
                 },
+                {
+                    source: 'GBA',
+                    videoId: 'u5cg6iD0VUU',
+                    startTime: 35,
+                    endTime: 276,
+                },
             ],
         },
     },
