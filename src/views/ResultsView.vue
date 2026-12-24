@@ -1,183 +1,184 @@
 <template>
-    <main class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-7">
-                <template v-if="total > 0">
-                    <div class="text-center mb-5">
-                        <h1
-                            class="fw-bold"
-                            :class="isChallenge ? 'display-6 text-warning-emphasis mb-1' : 'display-5 mb-3'"
-                        >
-                            {{ isChallenge ? challengeHeading : 'Quiz Complete!' }} <i class="bi bi-trophy-fill" />
-                        </h1>
-                        <p
-                            v-if="displayDate"
-                            class="text-warning-emphasis opacity-75 small mb-3"
-                        >
-                            {{ displayDate }}
-                        </p>
-                        <p class="h5 text-muted mb-3">
-                            <span
-                                class="badge"
-                                :class="`bg-${MODE_COLOR[state.mode]}`"
-                            >{{ modeLabel }}</span>
-                        </p>
-                        <p
-                            class="lead"
-                            :class="isChallenge ? 'text-warning-emphasis' : ''"
-                        >
-                            You scored <strong>{{ score }}</strong> out of <strong>{{ total }}</strong>.
-                        </p>
-                        <div
-                            class="progress mb-3 mx-auto"
-                            style="height: 20px; max-width: 360px"
-                        >
-                            <div
-                                class="progress-bar"
-                                :class="scorePercent >= 70 ? 'bg-success' : scorePercent >= 40 ? 'bg-warning text-dark' : 'bg-danger'"
-                                role="progressbar"
-                                :style="{ width: `${scorePercent}%` }"
-                            >
-                                {{ scorePercent }}%
-                            </div>
-                        </div>
-                        <p class="text-muted">
-                            <span v-if="score === total">Perfect score! You're a true shmup fan. <i class="bi bi-award-fill" /></span>
-                            <span v-else-if="scorePercent >= 70">Great job! You clearly know your shmups.</span>
-                            <span v-else-if="scorePercent >= 40">Not bad! Keep practicing.</span>
-                            <span v-else>Time to play more shmups! <i class="bi bi-emoji-smile" /></span>
-                        </p>
+    <main class="mx-auto flex w-full max-w-[50rem] flex-col gap-8 px-4 py-10 md:px-6">
+        <template v-if="total > 0">
+            <section
+                class="panel flex flex-col items-center gap-4 p-4 text-center md:p-8"
+                :class="{ 'panel-challenge': isChallenge }"
+            >
+                <h1
+                    class="text-2xl uppercase md:text-3xl"
+                    :class="{ 'text-challenge': isChallenge }"
+                >
+                    {{ isChallenge ? challengeHeading : 'Quiz Complete!' }}
+                    <Trophy
+                        class="inline size-6 align-[-0.15em]"
+                        aria-hidden="true"
+                    />
+                </h1>
+                <p class="flex flex-wrap items-center justify-center gap-3 text-muted">
+                    <span v-if="displayDate">{{ displayDate }}</span>
+                    <span
+                        class="rounded-(--radius) border-2 border-current px-2.5 py-0.5 font-bold"
+                        :class="MODE_TEXT[state.mode]"
+                    >{{ modeLabel }}</span>
+                </p>
+                <p class="sr-only">
+                    You scored {{ score }} out of {{ total }}.
+                </p>
+                <p
+                    class="font-display text-8xl leading-none"
+                    aria-hidden="true"
+                >
+                    {{ score }}<span class="text-4xl text-muted"> / {{ total }}</span>
+                </p>
+                <p class="text-lg">
+                    <strong :class="scorePercent >= 70 ? 'text-ok' : scorePercent >= 40 ? 'text-daily' : 'text-bad'">{{ scorePercent }}%</strong>
+                    ·
+                    <span v-if="score === total">Perfect score! You're a true shmup fan. <Award
+                        class="inline size-5 align-[-0.2em]"
+                        aria-hidden="true"
+                    /></span>
+                    <span v-else-if="scorePercent >= 70">Great job! You clearly know your shmups.</span>
+                    <span v-else-if="scorePercent >= 40">Not bad! Keep practicing.</span>
+                    <span v-else>Time to play more shmups! <Smile
+                        class="inline size-5 align-[-0.2em]"
+                        aria-hidden="true"
+                    /></span>
+                </p>
 
-                        <!-- Shareable results grid -->
-
-                        <div class="results-grid my-3">
-                            <div
-                                v-for="(_, index) in state.answers"
-                                :key="index"
-                                class="result-square"
-                                :class="answerResults[index] ? 'result-square--correct' : 'result-square--wrong'"
-                                :title="`#${index + 1}: ${state.questions[index]?.name}`"
-                            />
-                        </div>
-                        <button
-                            class="btn btn-sm btn-outline-secondary"
-                            @click="copyResults"
-                        >
-                            <i
-                                class="bi"
-                                :class="copied ? 'bi-check2' : 'bi-share'"
-                            />
-                            {{ copied ? 'Copied!' : 'Share' }}
-                        </button>
-
-                        <div
-                            v-if="isDaily"
-                            class="text-center mt-4"
-                        >
-                            <DailyCountdown />
-                        </div>
-                        <p
-                            v-if="isChallenge && activeSpecialEvent?.resultsMessage"
-                            class="fw-bold h4 text-warning-emphasis mt-5 mb-0"
-                        >
-                            {{ activeSpecialEvent.resultsMessage }}
-                        </p>
-                        <component
-                            :is="activeSpecialEvent.resultsExtra"
-                            v-if="isChallenge && activeSpecialEvent?.resultsExtra"
-                        />
-                        <div
-                            v-if="masteredSeries.length > 0"
-                            class="mt-5"
-                        >
-                            <p
-                                v-for="series in masteredSeries"
-                                :key="series"
-                                class="mb-1"
-                                :class="isChallenge ? 'text-warning-emphasis' : ''"
-                            >
-                                {{ series }} master! <i class="bi bi-trophy-fill" />
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Answer breakdown -->
-                    <h5 class="mb-3">
-                        All Answers
-                    </h5>
+                <!-- Shareable results grid -->
+                <div class="grid grid-cols-10 gap-1 sm:gap-1.5">
                     <div
-                        class="list-group mb-5"
-                        :class="isChallenge ? 'list-group-daily' : ''"
+                        v-for="(_, index) in state.answers"
+                        :key="index"
+                        class="flex size-7 items-center justify-center rounded-[calc(var(--radius)/2)] text-(--on-color) sm:size-9"
+                        :class="answerResults[index] ? 'bg-ok' : 'bg-bad'"
+                        :title="`#${index + 1}: ${state.questions[index]?.name}`"
                     >
-                        <div
-                            v-for="(guessId, index) in state.answers"
-                            :key="index"
-                            class="list-group-item"
-                        >
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div class="d-flex">
-                                    <span class="fw-semibold me-2 text-nowrap">#{{ index + 1 }}</span>
-                                    <span class="me-2 text-nowrap">
-                                        <i
-                                            :class="answerResults[index] ? 'bi bi-check-circle-fill text-success' : 'bi bi-x-circle-fill text-danger'"
-                                            role="img"
-                                            :aria-label="answerResults[index] ? 'Correct answer' : 'Incorrect answer'"
-                                        />
-                                    </span>
-                                    <div>
-                                        <div class="fw-semibold">
-                                            {{ state.questions[index]?.name }}
-                                        </div>
-                                        <div class="text-muted small">
-                                            {{ state.questions[index]?.songName }}<template v-if="state.questions[index]?.source">
-                                                ({{ state.questions[index]?.source }} version)
-                                            </template>
-                                        </div>
-                                        <div
-                                            v-if="!answerResults[index]"
-                                            class="text-muted small"
-                                        >
-                                            You guessed: <em>{{ answerLabel(guessId) }}</em>
-                                        </div>
-                                    </div>
-                                </div>
-                                <a
-                                    v-if="state.questions[index]?.videoId"
-                                    :href="`https://www.youtube.com/watch?v=${encodeURIComponent(state.questions[index]!.videoId)}`"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="icon-link ms-3 small"
-                                ><i class="bi bi-youtube lh-1" /> YouTube</a>
-                            </div>
-                        </div>
+                        <component
+                            :is="answerResults[index] ? Check : X"
+                            class="size-4"
+                            aria-hidden="true"
+                        />
                     </div>
+                </div>
+                <button
+                    type="button"
+                    class="btn btn-challenge px-8"
+                    @click="copyResults"
+                >
+                    <component
+                        :is="copied ? Check : Share2"
+                        class="size-4"
+                        aria-hidden="true"
+                    />
+                    {{ copied ? 'Copied!' : 'Share' }}
+                </button>
 
-                    <div class="text-center mt-4">
-                        <RouterLink
-                            to="/"
-                            class="btn btn-outline-secondary icon-link"
+                <DailyCountdown
+                    v-if="isDaily"
+                    class="justify-center!"
+                />
+                <p
+                    v-if="isChallenge && activeSpecialEvent?.resultsMessage"
+                    class="mt-4 font-display text-2xl text-challenge"
+                >
+                    {{ activeSpecialEvent.resultsMessage }}
+                </p>
+                <component
+                    :is="activeSpecialEvent.resultsExtra"
+                    v-if="isChallenge && activeSpecialEvent?.resultsExtra"
+                />
+                <div
+                    v-if="masteredSeries.length > 0"
+                    class="flex flex-col gap-1 font-display text-challenge"
+                >
+                    <p
+                        v-for="series in masteredSeries"
+                        :key="series"
+                    >
+                        {{ series }} master!
+                        <Trophy
+                            class="inline size-4 align-[-0.15em]"
+                            aria-hidden="true"
+                        />
+                    </p>
+                </div>
+            </section>
+
+            <!-- Answer breakdown -->
+            <section class="flex flex-col gap-3">
+                <h2 class="text-xl uppercase">
+                    All Answers
+                </h2>
+                <ol class="panel divide-y divide-line/50">
+                    <li
+                        v-for="(guessId, index) in state.answers"
+                        :key="index"
+                        class="flex items-center gap-3 px-4 py-3"
+                    >
+                        <span class="w-9 shrink-0 font-display text-muted">#{{ index + 1 }}</span>
+                        <component
+                            :is="answerResults[index] ? CircleCheck : CircleX"
+                            class="size-5 shrink-0"
+                            :class="answerResults[index] ? 'text-ok' : 'text-bad'"
+                            role="img"
+                            :aria-label="answerResults[index] ? 'Correct answer' : 'Incorrect answer'"
+                        />
+                        <div class="flex min-w-0 flex-1 flex-col">
+                            <span class="font-bold">{{ state.questions[index]?.name }}</span>
+                            <span class="text-sm text-muted">
+                                {{ state.questions[index]?.songName }}<template v-if="state.questions[index]?.source">
+                                    ({{ state.questions[index]?.source }} version)
+                                </template>
+                            </span>
+                            <span
+                                v-if="!answerResults[index]"
+                                class="text-sm text-muted"
+                            >
+                                You guessed: <em>{{ answerLabel(guessId) }}</em>
+                            </span>
+                        </div>
+                        <a
+                            v-if="state.questions[index]?.videoId"
+                            :href="`https://www.youtube.com/watch?v=${encodeURIComponent(state.questions[index]!.videoId)}`"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm"
                         >
-                            <i class="lh-1 bi bi-arrow-left" />
-                            Back to Home
-                        </RouterLink>
-                    </div>
-                </template>
-            </div>
-        </div>
+                            <YouTubeIcon class="size-4" />
+                            <span class="max-sm:sr-only">YouTube</span>
+                        </a>
+                    </li>
+                </ol>
+            </section>
+
+            <RouterLink
+                to="/"
+                class="btn btn-outline self-center"
+            >
+                <ArrowLeft
+                    class="size-4"
+                    aria-hidden="true"
+                />
+                Back to Home
+            </RouterLink>
+        </template>
     </main>
 </template>
 
 <script setup lang="ts">
 import { onMounted, computed, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { ArrowLeft, Award, Check, CircleCheck, CircleX, Share2, Smile, Trophy, X } from '@lucide/vue';
 import { useQuiz } from '../composables/useQuiz';
 import { SESSION_DATE_FORMATTED } from '../utils/sessionDate';
 import { answerLabel } from '../utils/gameNames';
 import { formatUtcDate } from '../utils/date';
 import DailyCountdown from '../components/DailyCountdown.vue';
+import YouTubeIcon from '../components/icons/YouTubeIcon.vue';
 import { SERIES_LIMIT } from '../quiz/buildQuiz';
-import { MODE_COLOR, MODE_LABEL } from '../utils/modeStyle';
-
+import { MODE_LABEL, MODE_TEXT } from '../utils/modeStyle';
 
 const router = useRouter();
 const route = useRoute();
@@ -252,38 +253,4 @@ const masteredSeries = computed(() => {
         .filter(([, { asked, correct }]) => asked === SERIES_LIMIT && correct === asked)
         .map(([series]) => series);
 });
-
 </script>
-
-<style scoped lang="scss">
-.results-grid {
-    display: grid;
-    grid-template-columns: repeat(10, 28px);
-    grid-template-rows: repeat(2, 28px);
-    justify-content: center;
-    gap: 4px;
-}
-
-.result-square {
-    width: 28px;
-    height: 28px;
-    border-radius: 3px;
-}
-
-.result-square--correct {
-    background-color: var(--bs-success);
-}
-
-.result-square--wrong {
-    background-color: var(--bs-danger);
-}
-
-.list-group-daily {
-    --bs-list-group-border-color: var(--bs-warning-text-emphasis);
-    box-shadow: var(--daily-glow);
-
-    .list-group-item {
-        border-color: var(--bs-warning-text-emphasis);
-    }
-}
-</style>

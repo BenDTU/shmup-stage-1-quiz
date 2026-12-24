@@ -1,5 +1,5 @@
 <template>
-    <div class="d-flex flex-column gap-1">
+    <div class="flex flex-wrap gap-2">
         <template
             v-for="link in links"
             :key="link.label"
@@ -9,12 +9,12 @@
                 :href="link.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="icon-link me-2 small"
-            ><i class="bi bi-youtube lh-1" /> {{ link.label }}</a>
+                class="chip"
+            ><YouTubeIcon class="size-4" /> {{ link.label }}</a>
             <span
                 v-else
-                class="icon-link text-secondary small"
-            ><i class="bi bi-youtube lh-1" /> {{ link.label }}</span>
+                class="chip text-muted opacity-70"
+            ><YouTubeIcon class="size-4" /> {{ link.label }}</span>
         </template>
     </div>
 </template>
@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { SongEntry } from '../types';
+import YouTubeIcon from './icons/YouTubeIcon.vue';
 
 const props = defineProps<{ entry: SongEntry }>();
 

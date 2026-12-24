@@ -1,104 +1,113 @@
 <template>
-    <main class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-9">
-                <h1 class="display-5 fw-bold mb-2 text-center">
-                    Song List
-                </h1>
-                <p class="text-center text-muted mb-4">
-                    There are currently <strong>{{ totalSongs }}</strong> songs from <strong>{{ totalShmups }}</strong> shmups loaded in!
-                </p>
-                <div class="table-responsive">
-                    <table class="table align-middle">
-                        <thead>
-                            <tr>
-                                <th scope="col">
-                                    Game
-                                </th>
-                                <th scope="col">
-                                    Song
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="d-none d-sm-table-cell"
-                                >
-                                    Link
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <template
-                                v-for="group in gameGroups"
-                                :key="group.gameName"
-                            >
-                                <tr
-                                    v-for="(song, songIndex) in group.songs"
-                                    :key="`${group.gameName}|${songIndex}|${song.songName}`"
-                                    :class="{ 'row-hovered': hoveredGame === group.gameName }"
-                                    @mouseenter="hoveredGame = group.gameName"
-                                    @mouseleave="hoveredGame = null"
-                                >
-                                    <td
-                                        v-if="songIndex === 0"
-                                        :rowspan="group.songs.length"
-                                        class="align-middle"
-                                    >
-                                        <div>{{ group.gameName }}</div>
-                                        <div
-                                            v-for="(alias, aliasIndex) in group.aliases"
-                                            :key="aliasIndex"
-                                            class="text-muted small"
-                                        >
-                                            {{ alias }}
-                                        </div>
-                                    </td>
-                                    <td>
-                                        {{ song.songName }}
-                                        <div class="d-sm-none mt-1">
-                                            <SongLinks
-                                                v-if="hasVideo(song.entry)"
-                                                :entry="song.entry"
-                                            />
-                                            <span
-                                                v-else
-                                                class="icon-link text-secondary small"
-                                            ><i class="bi bi-youtube lh-1" /> Unavailable</span>
-                                        </div>
-                                    </td>
-                                    <td class="text-nowrap d-none d-sm-table-cell">
-                                        <SongLinks
-                                            v-if="hasVideo(song.entry)"
-                                            :entry="song.entry"
-                                        />
-                                        <span
-                                            v-else
-                                            class="icon-link text-secondary small"
-                                        ><i class="bi bi-youtube lh-1" /> Unavailable</span>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="text-center mt-4">
-                    <RouterLink
-                        to="/"
-                        class="btn btn-outline-secondary icon-link"
+    <main class="mx-auto flex w-full max-w-[60rem] flex-col gap-6 px-4 py-10 md:px-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <h1 class="text-4xl uppercase md:text-5xl">
+                Song List
+            </h1>
+            <p class="text-muted">
+                There are currently <strong class="text-ink">{{ totalSongs }}</strong> songs from <strong class="text-ink">{{ totalShmups }}</strong> shmups loaded in!
+            </p>
+        </header>
+        <div class="panel overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+                <thead class="font-display text-muted uppercase">
+                    <tr>
+                        <th
+                            scope="col"
+                            class="px-4 py-3 font-normal"
+                        >
+                            Game
+                        </th>
+                        <th
+                            scope="col"
+                            class="px-4 py-3 font-normal"
+                        >
+                            Song
+                        </th>
+                        <th
+                            scope="col"
+                            class="px-4 py-3 font-normal max-sm:hidden"
+                        >
+                            Link
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template
+                        v-for="group in gameGroups"
+                        :key="group.gameName"
                     >
-                        <i class="lh-1 bi bi-arrow-left" />
-                        Back to Home
-                    </RouterLink>
-                </div>
-            </div>
+                        <tr
+                            v-for="(song, songIndex) in group.songs"
+                            :key="`${group.gameName}|${songIndex}|${song.songName}`"
+                            :class="{ 'row-hovered': hoveredGame === group.gameName }"
+                            @mouseenter="hoveredGame = group.gameName"
+                            @mouseleave="hoveredGame = null"
+                        >
+                            <td
+                                v-if="songIndex === 0"
+                                :rowspan="group.songs.length"
+                                class="border-t border-line/50 px-4 py-3 align-middle"
+                            >
+                                <div class="font-bold">
+                                    {{ group.gameName }}
+                                </div>
+                                <div
+                                    v-for="(alias, aliasIndex) in group.aliases"
+                                    :key="aliasIndex"
+                                    class="text-sm text-muted"
+                                >
+                                    {{ alias }}
+                                </div>
+                            </td>
+                            <td class="border-t border-line/50 px-4 py-3">
+                                {{ song.songName }}
+                                <div class="mt-2 sm:hidden">
+                                    <SongLinks
+                                        v-if="hasVideo(song.entry)"
+                                        :entry="song.entry"
+                                    />
+                                    <span
+                                        v-else
+                                        class="inline-flex items-center gap-1.5 text-sm text-muted"
+                                    ><YouTubeIcon class="size-4" /> Unavailable</span>
+                                </div>
+                            </td>
+                            <td class="border-t border-line/50 px-4 py-3 max-sm:hidden">
+                                <SongLinks
+                                    v-if="hasVideo(song.entry)"
+                                    :entry="song.entry"
+                                />
+                                <span
+                                    v-else
+                                    class="inline-flex items-center gap-1.5 text-sm text-muted"
+                                ><YouTubeIcon class="size-4" /> Unavailable</span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
         </div>
+        <RouterLink
+            to="/"
+            class="btn btn-outline self-center"
+        >
+            <ArrowLeft
+                class="size-4"
+                aria-hidden="true"
+            />
+            Back to Home
+        </RouterLink>
     </main>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { ArrowLeft } from '@lucide/vue';
 import { gameEntries, aliasesOf, totalSongs, totalShmups } from '../data/games';
 import type { SongEntry } from '../types';
 import SongLinks from '../components/SongLinks.vue';
+import YouTubeIcon from '../components/icons/YouTubeIcon.vue';
 
 interface GameGroup {
     gameName: string
@@ -129,8 +138,8 @@ const gameGroups: GameGroup[] = gameEntries
 const hoveredGame = ref<string | null>(null);
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 tr.row-hovered > td {
-    background-color: var(--bs-table-hover-bg, rgba(0, 0, 0, 0.075));
+    background-color: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 </style>

@@ -1,140 +1,158 @@
 <template>
-    <main class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-7 text-center">
-                <h1 class="display-4 fw-bold mb-3">
-                    Shmup Stage 1 Quiz
-                </h1>
-                <p class="lead mb-5">
-                    Think you know your shmups? How many can you pick from their stage 1 song? Test your knowledge with a random set of <strong class="fw-bold">{{ QUIZ_SIZE }}</strong> tracks.
-                </p>
-                <h2 class="h5 mb-3">
-                    Choose your Difficulty
+    <main class="home mx-auto flex w-full max-w-[72.5rem] flex-col gap-10 px-4 py-10 md:px-6 md:py-14">
+        <header class="flex flex-col gap-4">
+            <h1
+                v-if="design === 'pocket'"
+                class="text-4xl uppercase md:text-6xl"
+            >
+                Shmup<br>Stage 1 Quiz
+            </h1>
+            <h1
+                v-else
+                class="text-4xl md:text-6xl"
+            >
+                How well do you know<br class="max-md:hidden">
+                your <span class="text-challenge">stage 1</span> themes?
+            </h1>
+            <p class="max-w-2xl text-lg text-muted [[data-design=pocket]_&]:mx-auto">
+                Think you know your shmups? How many can you pick from their stage 1 song? Test your knowledge with a random set of <strong class="text-ink">{{ QUIZ_SIZE }}</strong> tracks.
+            </p>
+        </header>
+
+        <div class="home-columns">
+            <section class="flex flex-1 flex-col gap-4">
+                <h2 class="text-xl uppercase">
+                    Choose your difficulty
                 </h2>
-                <div class="d-flex flex-column align-items-center gap-3 mb-5">
+                <div class="mode-list">
                     <button
-                        v-for="{ mode, subtitle } in DIFFICULTY_MODES"
+                        v-for="({ mode, subtitle }, index) in DIFFICULTY_MODES"
                         :key="mode"
-                        :class="`btn btn-${MODE_COLOR[mode]} btn-lg w-100 py-3`"
-                        style="max-width: 350px"
+                        type="button"
+                        class="mode-option"
                         @click="begin(mode)"
                     >
-                        <div class="fw-bold fs-5">
-                            {{ MODE_LABEL[mode] }}
-                        </div>
-                        <div class="small opacity-75">
-                            {{ subtitle }}
-                        </div>
+                        <span
+                            class="mode-cursor pocket-only"
+                            aria-hidden="true"
+                        >▶</span>
+                        <span
+                            class="attract-only w-11 font-display text-3xl"
+                            :class="MODE_TEXT[mode]"
+                            aria-hidden="true"
+                        >{{ index + 1 }}P</span>
+                        <span class="flex flex-1 flex-col gap-1">
+                            <span
+                                class="font-display text-2xl"
+                                :class="MODE_TEXT[mode]"
+                            >{{ MODE_LABEL[mode] }}</span>
+                            <span class="text-muted">{{ subtitle }}</span>
+                        </span>
+                        <span
+                            class="attract-only flex gap-1.5"
+                            :class="MODE_TEXT[mode]"
+                            aria-hidden="true"
+                        >
+                            <span
+                                v-for="pip in DIFFICULTY_MODES.length"
+                                :key="pip"
+                                class="h-3.5 w-2.5 bg-current max-sm:hidden"
+                                :class="{ 'opacity-25': pip > index + 1 }"
+                            />
+                        </span>
                     </button>
                 </div>
-                <br>
-                <p
-                    v-if="activeEventSelection"
-                    class="mb-3"
-                >
+            </section>
+
+            <div class="flex flex-col gap-4 lg:[[data-design=attract]_&]:w-[26rem]">
+                <p v-if="activeEventSelection">
                     <a
                         href="#"
-                        class="text-decoration-underline fw-semibold back-to-daily-link"
+                        class="font-semibold text-daily"
                         @click.prevent="backToDaily"
                     >Back to Daily</a>
                 </p>
-                <p
-                    v-else-if="missedEventWindow"
-                    class="mb-3"
-                >
+                <p v-else-if="missedEventWindow">
                     <a
                         href="#"
-                        :class="`text-${missedEventWindow.event.themeColor ?? 'warning'}-emphasis text-decoration-underline fw-semibold`"
+                        class="font-semibold"
+                        :style="{ color: accentColor(missedEventWindow.event.themeColor) }"
                         @click.prevent="activateMissedEvent"
                     >I missed {{ missedEventWindow.event.name }}!</a>
                 </p>
                 <p
                     v-else-if="upcomingEventCountdown"
-                    :class="`text-${upcomingEventCountdown.themeColor ?? 'warning'}-emphasis fw-semibold mb-3`"
+                    class="font-semibold"
+                    :style="{ color: accentColor(upcomingEventCountdown.themeColor) }"
                 >
                     {{ upcomingEventCountdown.daysUntil }} day{{ upcomingEventCountdown.daysUntil === 1 ? '' : 's' }} until {{ upcomingEventCountdown.name }}!
                 </p>
-                <hr class="mt-1 mb-5 text-warning-emphasis opacity-100">
-                <h2 class="mb-2 text-warning-emphasis">
-                    {{ challengeHeading }}
-                </h2>
 
-                <!-- Finished state -->
-                <template v-if="challengeProgress && challengeProgress.answers.length === QUIZ_SIZE">
-                    <p class="mb-3">
-                        {{ completedMessage }}
-                    </p>
-                    <div class="mb-4">
+                <section class="challenge-panel panel panel-challenge flex flex-1 flex-col gap-4 p-6">
+                    <h2 class="text-2xl text-challenge uppercase">
+                        {{ challengeHeading }}
+                    </h2>
+
+                    <!-- Finished state -->
+                    <template v-if="challengeProgress && challengeProgress.answers.length === QUIZ_SIZE">
+                        <p>{{ completedMessage }}</p>
                         <button
-                            class="btn btn-outline-warning btn-lg py-3 daily-btn"
-                            style="width: auto"
+                            type="button"
+                            class="btn btn-challenge min-h-14"
                             @click="openChallenge('results')"
                         >
-                            <div class="fw-bold">
-                                View Full Results
-                            </div>
+                            View Full Results
                         </button>
-                    </div>
-                </template>
+                    </template>
 
-                <!-- In-progress state -->
-                <template v-else-if="challengeProgress">
-                    <p class="mb-4">
-                        {{ inProgressMessage }}
-                    </p>
-                    <div class="mb-4">
+                    <!-- In-progress state -->
+                    <template v-else-if="challengeProgress">
+                        <p>{{ inProgressMessage }}</p>
                         <button
-                            class="btn btn-outline-warning btn-lg py-3 daily-btn"
-                            style="width: auto"
+                            type="button"
+                            class="btn btn-challenge min-h-14"
                             @click="openChallenge('quiz')"
                         >
-                            <div class="fw-bold fs-5">
-                                Resume {{ challengeLabel }} {{ MODE_LABEL[challengeProgress.mode] }}
-                            </div>
+                            Resume {{ challengeLabel }} {{ MODE_LABEL[challengeProgress.mode] }}
                         </button>
-                    </div>
-                </template>
+                    </template>
 
-                <!-- Default: no progress -->
-                <template v-else>
-                    <p
-                        v-if="progressInvalidated && !activeEventSelection"
-                        class="text-warning-emphasis small mb-3"
-                    >
-                        Today's daily challenge has been updated — your previous progress has been cleared.
-                    </p>
-                    <p class="mb-4">
-                        {{ dailyMessage }}
-                    </p>
-                    <div class="d-flex flex-column flex-md-row align-items-center align-items-md-stretch justify-content-center gap-3 mb-4">
-                        <button
-                            v-for="{ mode } in DIFFICULTY_MODES"
-                            :key="mode"
-                            class="btn btn-outline-warning btn-lg py-3 daily-btn d-flex flex-column justify-content-center"
-                            @click="beginChallenge(mode)"
+                    <!-- Default: no progress -->
+                    <template v-else>
+                        <p
+                            v-if="progressInvalidated && !activeEventSelection"
+                            class="text-sm text-challenge"
                         >
-                            <div class="fw-bold fs-5">
+                            Today's daily challenge has been updated — your previous progress has been cleared.
+                        </p>
+                        <p>{{ dailyMessage }}</p>
+                        <div class="flex flex-col gap-2.5">
+                            <button
+                                v-for="{ mode } in DIFFICULTY_MODES"
+                                :key="mode"
+                                type="button"
+                                class="btn btn-challenge min-h-14"
+                                @click="beginChallenge(mode)"
+                            >
                                 {{ challengeLabel }} {{ MODE_LABEL[mode] }}
-                            </div>
-                        </button>
-                    </div>
-                </template>
+                            </button>
+                        </div>
+                    </template>
 
-                <DailyCountdown
-                    v-if="!activeEventSelection"
-                    class="mb-5"
-                />
-                <hr class="mt-5 mb-5 text-warning-emphasis opacity-100">
-                <p class="text-muted small mb-2">
-                    There are currently <strong>{{ totalSongs }}</strong> songs from <strong>{{ totalShmups }}</strong> shmups loaded in!
-                </p>
-                <div>
-                    <RouterLink to="/song-list">
-                        View Full Song List
-                    </RouterLink>
-                </div>
+                    <DailyCountdown
+                        v-if="!activeEventSelection"
+                        class="mt-auto border-t-2 border-dashed border-current/30 pt-3"
+                    />
+                </section>
             </div>
         </div>
+
+        <footer class="flex flex-wrap justify-between gap-3 border-t-(length:--border-w) border-line pt-5 text-muted [[data-design=pocket]_&]:justify-center">
+            <span>There are currently <strong class="text-ink">{{ totalSongs }}</strong> songs from <strong class="text-ink">{{ totalShmups }}</strong> shmups loaded in!</span>
+            <RouterLink to="/song-list">
+                View Full Song List
+            </RouterLink>
+        </footer>
     </main>
 </template>
 
@@ -143,7 +161,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuiz } from '../composables/useQuiz';
 import { QUIZ_SIZE, NOVICE_OPTION_COUNT, INTERMEDIATE_OPTION_COUNT } from '../quiz/buildQuiz';
-import { MODE_LABEL, MODE_COLOR } from '../utils/modeStyle';
+import { MODE_LABEL, MODE_TEXT } from '../utils/modeStyle';
 import {
     getProgress,
     hasStaleProgress,
@@ -152,8 +170,9 @@ import {
     PROGRESS_KEY,
 } from '../storage/progressStorage';
 import { useActiveEvent } from '../composables/useActiveEvent';
+import { useDesign } from '../composables/useDesign';
 import { totalSongs, totalShmups } from '../data/games';
-import { upcomingEventCountdown, missedEventWindow } from '../data/specialEvents';
+import { upcomingEventCountdown, missedEventWindow, type AccentColor } from '../data/specialEvents';
 import type { QuizMode } from '../types';
 import DailyCountdown from '../components/DailyCountdown.vue';
 
@@ -164,6 +183,10 @@ const DIFFICULTY_MODES: { mode: QuizMode; subtitle: string }[] = [
 ];
 
 const router = useRouter();
+const { design } = useDesign();
+
+// An event's own color, for the links about it that show before the page takes that color on.
+const accentColor = (color?: AccentColor) => `var(--${color ?? 'gold'})`;
 const { startQuiz, startDailyQuiz, startEventReplay, resumeDailyQuiz, resumeEventReplay } = useQuiz();
 const { activeEventSelection, activeThemeEvent: activeEvent, setActiveEvent, clearActiveEvent } = useActiveEvent();
 
@@ -247,29 +270,3 @@ function openChallenge(destination: 'quiz' | 'results') {
     }
 }
 </script>
-
-<style scoped lang="scss">
-.daily-btn {
-    box-shadow: var(--daily-glow);
-    transition: box-shadow 0.2s ease;
-    width: 230px;
-    color: var(--bs-warning-text-emphasis);
-    border-color: var(--bs-warning-text-emphasis);
-}
-
-.daily-btn:hover {
-    box-shadow: var(--daily-glow-intense);
-    color: var(--bs-warning-text-emphasis);
-    background-color: var(--bs-warning-bg-subtle);
-    border-color: var(--bs-warning-text-emphasis);
-}
-
-hr {
-    box-shadow: var(--daily-glow);
-}
-
-// Always the usual daily gold, even while an event's own color is themeing the rest of the page.
-.back-to-daily-link {
-    color: var(--daily-gold-text-emphasis);
-}
-</style>

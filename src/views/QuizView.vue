@@ -1,153 +1,163 @@
 <template>
     <main
         v-if="currentQuestion"
-        class="container py-4"
+        class="mx-auto flex w-full max-w-[52rem] flex-col gap-5 px-4 py-6 md:px-6"
     >
-        <div class="row justify-content-center">
-            <h1
-                v-if="isChallenge"
-                class="h3 text-warning-emphasis text-center mb-3"
+        <h1
+            v-if="isChallenge"
+            class="text-center text-2xl text-challenge uppercase"
+        >
+            {{ challengeHeading }}
+        </h1>
+
+        <div class="flex items-end justify-between gap-4 font-display">
+            <p class="flex flex-col">
+                <span class="text-sm text-muted uppercase">Question</span>
+                <span class="text-3xl">{{ questionNumber }} / {{ state.questions.length }}</span>
+            </p>
+            <p class="flex flex-col text-right">
+                <span class="text-sm text-muted uppercase">Score</span>
+                <span class="text-3xl">{{ score }} / {{ state.answers.length }}</span>
+            </p>
+        </div>
+
+        <!-- Progress bar: one block per question -->
+        <div
+            class="quiz-progress"
+            :class="{
+                'feedback-wrong': feedbackState === 'wrong',
+                'feedback-correct': feedbackState === 'correct',
+            }"
+            role="progressbar"
+            aria-label="Questions answered"
+            aria-valuemin="0"
+            :aria-valuemax="state.questions.length"
+            :aria-valuenow="state.answers.length"
+        >
+            <span
+                v-for="block in state.questions.length"
+                :key="block"
+                :class="{ 'is-filled': block <= state.answers.length }"
+            />
+        </div>
+
+        <YouTubePlayer
+            :video-id="currentQuestion.videoId"
+            :start-time="currentQuestion.startTime"
+            :end-time="currentQuestion.endTime"
+            :hidden="!state.isAnswered"
+            :resuming="isResumed"
+            :daily="isChallenge"
+            :quote="state.questionQuotes[state.currentIndex]"
+            @audio-unlocked="handleAudioUnlocked"
+        />
+
+        <!-- Guess form -->
+        <div
+            v-show="audioUnlocked"
+            class="panel flex flex-col gap-4 p-4 md:p-6"
+            :class="{ 'panel-challenge': isChallenge }"
+        >
+            <h2 class="text-xl">
+                Which game is this stage 1 theme from?
+            </h2>
+
+            <!-- Novice/Intermediate mode: correct/incorrect alert (above options, shown when answered) -->
+            <AnswerFeedback
+                v-if="state.mode !== 'advanced' && state.isAnswered"
+                :answer-type="userAnswerType"
+            />
+
+            <!-- Novice/Intermediate mode: multiple choice buttons -->
+            <NoviceOptions
+                v-if="state.mode !== 'advanced'"
+                v-model="selectedGameId"
+                :options="state.options[state.currentIndex] ?? []"
+                :is-answered="state.isAnswered"
+                :correct-id="currentQuestion.id"
+                :answered-id="state.answers[state.currentIndex]"
+                :song-name="currentQuestion.songName"
+                :source="currentQuestion.source"
+                @submit="handleNoviceSubmit"
+            />
+
+            <!-- Advanced mode: autocomplete + submit/skip buttons -->
+            <div
+                v-if="state.mode === 'advanced' && !state.isAnswered"
+                class="flex flex-col gap-3"
             >
-                {{ challengeHeading }}
-            </h1>
-            <div class="col-lg-8">
-                <!-- Progress bar -->
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span
-                        class="fw-semibold"
-                        :class="isChallenge ? 'text-warning-emphasis' : ''"
-                    >Question {{ questionNumber }} of {{ state.questions.length }}</span>
-                    <span
-                        class="small"
-                        :class="isChallenge ? 'text-warning-emphasis opacity-75' : 'text-muted'"
-                    >Score: {{ score }} / {{ state.answers.length }}</span>
-                </div>
-                <div
-                    class="progress mb-4"
-                    :class="{
-                        'feedback-wrong': feedbackState === 'wrong',
-                        'feedback-correct': feedbackState === 'correct',
-                    }"
-                    style="height: 8px"
-                >
-                    <div
-                        class="progress-bar"
-                        role="progressbar"
-                        :style="{ width: `${(state.answers.length / state.questions.length) * 100}%` }"
-                    />
-                </div>
-
-                <!-- YouTube player -->
-                <div class="mb-4">
-                    <YouTubePlayer
-                        :video-id="currentQuestion.videoId"
-                        :start-time="currentQuestion.startTime"
-                        :end-time="currentQuestion.endTime"
-                        :hidden="!state.isAnswered"
-                        :resuming="isResumed"
-                        :daily="isChallenge"
-                        :quote="state.questionQuotes[state.currentIndex]"
-                        @audio-unlocked="handleAudioUnlocked"
-                    />
-                </div>
-
-                <!-- Guess form -->
-                <div
-                    v-show="audioUnlocked"
-                    class="card"
-                    :class="{ 'card-daily': isChallenge }"
-                >
-                    <div class="card-body">
-                        <h5
-                            class="card-title mb-3"
-                            :class="{ 'text-warning-emphasis': isChallenge }"
-                        >
-                            Which game is this stage 1 theme from?
-                        </h5>
-
-                        <!-- Novice/Intermediate mode: correct/incorrect alert (above options, shown when answered) -->
-                        <AnswerFeedback
-                            v-if="state.mode !== 'advanced' && state.isAnswered"
-                            :answer-type="userAnswerType"
+                <AutocompleteInput
+                    ref="autocompleteRef"
+                    v-model="selectedGameId"
+                    :disabled-game-ids="usedGameIds"
+                    :series-limited-game-ids="seriesLimitedGameIds"
+                    @submit="handleSubmit(true)"
+                />
+                <div class="flex gap-2">
+                    <button
+                        type="button"
+                        class="btn btn-solid flex-1"
+                        :disabled="!isValidGuess"
+                        @click="handleSubmit()"
+                    >
+                        Submit Guess
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        @click="handleSkipClick"
+                    >
+                        Skip <SkipForward
+                            class="size-4"
+                            aria-hidden="true"
                         />
-
-                        <!-- Novice/Intermediate mode: multiple choice buttons -->
-                        <NoviceOptions
-                            v-if="state.mode !== 'advanced'"
-                            v-model="selectedGameId"
-                            :options="state.options[state.currentIndex] ?? []"
-                            :is-answered="state.isAnswered"
-                            :correct-id="currentQuestion.id"
-                            :answered-id="state.answers[state.currentIndex]"
-                            :song-name="currentQuestion.songName"
-                            :source="currentQuestion.source"
-                            :class="state.isAnswered ? 'mb-4' : 'mb-0'"
-                            @submit="handleNoviceSubmit"
-                        />
-
-                        <!-- Advanced mode: autocomplete + submit/skip buttons -->
-                        <div v-if="state.mode === 'advanced' && !state.isAnswered">
-                            <AutocompleteInput
-                                ref="autocompleteRef"
-                                v-model="selectedGameId"
-                                :disabled-game-ids="usedGameIds"
-                                :series-limited-game-ids="seriesLimitedGameIds"
-                                class="mb-3"
-                                @submit="handleSubmit(true)"
-                            />
-                            <div class="d-flex gap-2">
-                                <button
-                                    class="btn btn-primary flex-grow-1"
-                                    :disabled="!isValidGuess"
-                                    @click="handleSubmit()"
-                                >
-                                    Submit Guess
-                                </button>
-                                <button
-                                    class="btn btn-outline-secondary"
-                                    @click="handleSkipClick"
-                                >
-                                    Skip <i class="bi bi-skip-forward-fill ms-1" />
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Result section (answered state) -->
-                        <template v-if="state.isAnswered">
-                            <!-- Advanced mode: correct/incorrect alert -->
-                            <AnswerFeedback
-                                v-if="state.mode === 'advanced'"
-                                :answer-type="userAnswerType"
-                                :details="advancedFeedbackDetails"
-                            />
-                            <p
-                                v-if="seriesJustCompleted && !isFinished"
-                                class="text-muted small mb-2"
-                            >
-                                <i class="bi bi-info-circle-fill me-1" />
-                                <template v-if="seriesJustCompletedMajorityCorrect">
-                                    That's the last <strong>{{ seriesJustCompleted }}</strong> song you'll hear this quiz.
-                                </template>
-                                <template v-else>
-                                    Don't worry - that's the last <strong>{{ seriesJustCompleted }}</strong> song you'll hear this quiz.
-                                </template>
-                            </p>
-                            <button
-                                ref="nextBtn"
-                                class="btn btn-success w-100"
-                                @click="handleNextClick"
-                            >
-                                <template v-if="isFinished">
-                                    See Results <i class="bi bi-trophy-fill ms-1" />
-                                </template>
-                                <template v-else>
-                                    Next Question <i class="bi bi-arrow-right ms-1" />
-                                </template>
-                            </button>
-                        </template>
-                    </div>
+                    </button>
                 </div>
             </div>
+
+            <!-- Result section (answered state) -->
+            <template v-if="state.isAnswered">
+                <!-- Advanced mode: correct/incorrect alert -->
+                <AnswerFeedback
+                    v-if="state.mode === 'advanced'"
+                    :answer-type="userAnswerType"
+                    :details="advancedFeedbackDetails"
+                />
+                <p
+                    v-if="seriesJustCompleted && !isFinished"
+                    class="flex gap-2 text-sm text-muted"
+                >
+                    <Info
+                        class="mt-0.5 size-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span v-if="seriesJustCompletedMajorityCorrect">
+                        That's the last <strong>{{ seriesJustCompleted }}</strong> song you'll hear this quiz.
+                    </span>
+                    <span v-else>
+                        Don't worry - that's the last <strong>{{ seriesJustCompleted }}</strong> song you'll hear this quiz.
+                    </span>
+                </p>
+                <button
+                    ref="nextBtn"
+                    type="button"
+                    class="btn btn-challenge min-h-14 w-full"
+                    @click="handleNextClick"
+                >
+                    <template v-if="isFinished">
+                        See Results <Trophy
+                            class="size-5"
+                            aria-hidden="true"
+                        />
+                    </template>
+                    <template v-else>
+                        Next Question <ArrowRight
+                            class="size-5"
+                            aria-hidden="true"
+                        />
+                    </template>
+                </button>
+            </template>
         </div>
     </main>
 </template>
@@ -155,6 +165,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
+import { ArrowRight, Info, SkipForward, Trophy } from '@lucide/vue';
 import YouTubePlayer from '../components/YouTubePlayer.vue';
 import AutocompleteInput from '../components/AutocompleteInput.vue';
 import NoviceOptions from '../components/NoviceOptions.vue';
@@ -295,51 +306,3 @@ async function handleNextClick(event: MouseEvent) {
     }
 }
 </script>
-
-<style scoped>
-.card-daily {
-    --bs-card-border-color: var(--bs-warning-text-emphasis);
-    box-shadow: var(--daily-glow);
-}
-
-@keyframes shake {
-    0%,  100% { transform: translate(0, 0); }
-    15%       { transform: translate(-4px, -2px); }
-    30%       { transform: translate(4px, -2px); }
-    45%       { transform: translate(-3px, 1.5px); }
-    60%       { transform: translate(3px, -1.5px); }
-    75%       { transform: translate(1.5px, 1px); }
-    90%       { transform: translate(-1.5px, 1px); }
-}
-
-@keyframes flash-red {
-    50% {
-        background-color: var(--bs-danger);
-        box-shadow: 0 0 20px 12px rgba(var(--bs-danger-rgb), 0.9);
-    }
-}
-
-@keyframes pulse-green {
-    50% {
-        background-color: var(--bs-success);
-        box-shadow: 0 0 20px 12px rgba(var(--bs-success-rgb), 0.9);
-    }
-}
-
-.feedback-wrong {
-    overflow: visible;
-    animation: shake 0.6s ease-in-out;
-}
-
-.feedback-wrong .progress-bar {
-    animation: flash-red 0.6s ease-in-out;
-}
-
-.feedback-correct {
-    overflow: visible;
-}
-
-.feedback-correct .progress-bar {
-    animation: pulse-green 0.8s ease-in-out;
-}
-</style>

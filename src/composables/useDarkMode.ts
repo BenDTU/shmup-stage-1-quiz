@@ -12,7 +12,7 @@ function getInitialDark(): boolean {
 const isDark = ref(getInitialDark());
 
 watchEffect(() => {
-    document.documentElement.setAttribute('data-bs-theme', isDark.value ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light');
 });
 
 export function useDarkMode() {

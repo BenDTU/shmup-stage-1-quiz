@@ -34,7 +34,7 @@ describe('getUpcomingEventCountdown', () => {
     });
 
     it('carries the event colour', () => {
-        expect(getUpcomingEventCountdown('2026-09-05')?.themeColor).toBe('info');
+        expect(getUpcomingEventCountdown('2026-09-05')?.themeColor).toBe('cyan');
     });
 });
 
