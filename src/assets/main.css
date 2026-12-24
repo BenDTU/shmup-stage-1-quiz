@@ -1,0 +1,484 @@
+@import 'tailwindcss';
+
+/*
+ * Two candidate looks share one set of templates: "attract" (arcade, the default) and "pocket"
+ * (handheld). Each is a set of tokens plus the overrides at the bottom of this file, so dropping
+ * one means deleting its blocks here and the switcher in useDesign.ts / NavLinks.vue.
+ */
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@font-face {
+    font-family: 'Geist Pixel';
+    src: url('./fonts/GeistPixel-Square.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@theme inline {
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-line: var(--line);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-link: var(--link);
+    --color-ok: var(--ok);
+    --color-bad: var(--bad);
+    --color-novice: var(--novice);
+    --color-intermediate: var(--intermediate);
+    --color-advanced: var(--advanced);
+    /* The accent of the challenge on screen: gold, or a special event's own color. */
+    --color-challenge: var(--challenge);
+    /* Always gold, even while an event has re-colored the challenge. */
+    --color-daily: var(--gold);
+    --font-display: 'Geist Pixel', monospace;
+}
+
+/* ---------- Tokens: attract ---------- */
+
+:root {
+    color-scheme: light;
+
+    --bg: #f3f2ec;
+    --surface: #ffffff;
+    --line: #17182b;
+    --ink: #17182b;
+    --muted: #50526a;
+    --ok: #0d6e36;
+    --bad: #b81d3b;
+    --on-color: #ffffff;
+    --link: #1253b8;
+    --novice: #1253b8;
+    --intermediate: #0d6e36;
+    --advanced: #b81d3b;
+
+    --gold: #7a5200;
+    --cyan: #05667a;
+    --blue: #1253b8;
+    --green: #0d6e36;
+    --red: #b81d3b;
+
+    --challenge: var(--gold);
+    /* For backdrops that are dark in both themes, such as the video screen. */
+    --challenge-bright: #ffc94d;
+    --challenge-fill: var(--challenge);
+    --challenge-on: var(--on-color);
+
+    --screen-bg: #05060d;
+    --screen-ink: #eef0ff;
+    --screen-muted: #a9adcf;
+    --screen-bar: #4cc9f0;
+
+    --radius: 8px;
+    --border-w: 2px;
+    --body-font: 'Geist Variable', system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --bg: #0a0b14;
+    --surface: #14162a;
+    --line: #31365e;
+    --ink: #eef0ff;
+    --muted: #a9adcf;
+    --ok: #5ce08a;
+    --bad: #ff6b86;
+    --on-color: #0a0b14;
+    --link: #4cc9f0;
+    --novice: #4cc9f0;
+    --intermediate: #5ce08a;
+    --advanced: #ff6b86;
+
+    --gold: #ffc94d;
+    --cyan: #5fe3f5;
+    --blue: #7fb0ff;
+    --green: #5ce08a;
+    --red: #ff6b86;
+}
+
+/* ---------- Tokens: pocket ---------- */
+
+:root[data-design='pocket'] {
+    --bg: #dfe6cc;
+    --surface: #eef2e0;
+    --line: #1c2b1a;
+    --ink: #1c2b1a;
+    --muted: #46573f;
+    --ok: #1f5c1f;
+    --bad: #93281a;
+    --on-color: #eef2e0;
+    --link: #1c2b1a;
+    --novice: #1c2b1a;
+    --intermediate: #1c2b1a;
+    --advanced: #1c2b1a;
+    --gold: #664300;
+
+    --challenge-fill: var(--challenge-bright);
+    --challenge-on: #241a00;
+
+    --screen-bg: #111a10;
+    --screen-ink: #d8e8b8;
+    --screen-muted: #a3b889;
+    --screen-bar: #d8e8b8;
+
+    --radius: 0px;
+    --border-w: 4px;
+    --body-font: 'Geist Pixel', monospace;
+}
+
+:root[data-design='pocket'][data-theme='dark'] {
+    --bg: #111a10;
+    --surface: #1c2a19;
+    --line: #d8e8b8;
+    --ink: #d8e8b8;
+    --muted: #a3b889;
+    --ok: #7fd67f;
+    --bad: #ff8a75;
+    --on-color: #111a10;
+    --link: #d8e8b8;
+    --novice: #d8e8b8;
+    --intermediate: #d8e8b8;
+    --advanced: #d8e8b8;
+    --gold: #f2c14e;
+}
+
+/* ---------- Special-event accents (see src/data/specialEvents.ts) ---------- */
+
+:root[data-accent='cyan'] {
+    --challenge: var(--cyan);
+    --challenge-bright: #5fe3f5;
+}
+
+:root[data-accent='blue'] {
+    --challenge: var(--blue);
+    --challenge-bright: #9cc0ff;
+}
+
+:root[data-accent='green'] {
+    --challenge: var(--green);
+    --challenge-bright: #8ce8a8;
+}
+
+:root[data-accent='red'] {
+    --challenge: var(--red);
+    --challenge-bright: #ff9db0;
+}
+
+/* ---------- Base ---------- */
+
+@layer base {
+    body {
+        min-height: 100vh;
+        background-color: var(--bg);
+        color: var(--ink);
+        font-family: var(--body-font);
+        line-height: 1.5;
+    }
+
+    h1, h2, h3 {
+        font-family: var(--font-display);
+        line-height: 1.15;
+    }
+
+    a {
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--link);
+        outline-offset: 3px;
+    }
+}
+
+/* ---------- Components ---------- */
+
+@layer components {
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 1.25rem;
+        border: var(--border-w) solid transparent;
+        border-radius: var(--radius);
+        text-decoration: none;
+        transition: filter 0.15s, background-color 0.15s, color 0.15s;
+    }
+
+    .btn:disabled {
+        opacity: 0.45;
+    }
+
+    .btn-solid {
+        background-color: var(--ink);
+        color: var(--bg);
+    }
+
+    .btn-outline {
+        border-color: var(--line);
+        color: var(--ink);
+    }
+
+    .btn-outline:not(:disabled):hover {
+        background-color: var(--ink);
+        color: var(--bg);
+    }
+
+    .btn-challenge {
+        background-color: var(--challenge-fill);
+        color: var(--challenge-on);
+        font-family: var(--font-display);
+        font-size: 1.125rem;
+    }
+
+    .btn-solid:not(:disabled):hover,
+    .btn-challenge:not(:disabled):hover {
+        filter: brightness(1.15);
+    }
+
+    .panel {
+        background-color: var(--surface);
+        border: var(--border-w) solid var(--line);
+        border-radius: var(--radius);
+    }
+
+    .panel-challenge {
+        border-color: var(--challenge);
+        box-shadow: 8px 8px 0 var(--challenge);
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 2.25rem;
+        padding: 0.25rem 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        font-size: 0.875rem;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+
+    a.chip:hover {
+        background-color: var(--ink);
+        color: var(--bg);
+    }
+
+    /* Home: difficulty picker */
+    .home-columns {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    .mode-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.875rem;
+    }
+
+    .mode-option {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 1.125rem 1.25rem;
+        text-align: left;
+        background-color: var(--surface);
+        border: var(--border-w) solid var(--line);
+        border-radius: var(--radius);
+        transition: transform 0.1s;
+    }
+
+    .mode-option:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 4px 4px 0 var(--line);
+    }
+
+    /* Quiz */
+    .quiz-progress {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .quiz-progress > span {
+        height: 0.625rem;
+        background-color: color-mix(in srgb, var(--line) 45%, transparent);
+    }
+
+    .quiz-progress > span.is-filled {
+        background-color: var(--challenge);
+    }
+
+    .feedback-wrong {
+        animation: shake 0.6s ease-in-out;
+    }
+
+    .feedback-wrong > span.is-filled {
+        animation: flash-bad 0.6s ease-in-out;
+    }
+
+    .feedback-correct > span.is-filled {
+        animation: flash-ok 0.8s ease-in-out;
+    }
+
+    .option {
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+        width: 100%;
+        height: 100%;
+        min-height: 4rem;
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border: var(--border-w) solid var(--line);
+        border-radius: var(--radius);
+    }
+
+    .option[data-state='idle']:not([aria-disabled]):hover,
+    .option[data-state='selected'] {
+        background-color: var(--ink);
+        color: var(--bg);
+    }
+
+    .option[data-state='correct'] {
+        border-color: var(--ok);
+        background-color: color-mix(in srgb, var(--ok) 18%, transparent);
+    }
+
+    .option[data-state='wrong'] {
+        border-color: var(--bad);
+        background-color: color-mix(in srgb, var(--bad) 18%, transparent);
+    }
+
+    .answer-feedback {
+        display: flex;
+        gap: 0.625rem;
+        padding: 0.75rem 1rem;
+        border: var(--border-w) solid var(--feedback-color);
+        border-radius: var(--radius);
+        background-color: color-mix(in srgb, var(--feedback-color) 14%, transparent);
+    }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-4px, -2px); }
+    30% { transform: translate(4px, -2px); }
+    45% { transform: translate(-3px, 1.5px); }
+    60% { transform: translate(3px, -1.5px); }
+    75% { transform: translate(1.5px, 1px); }
+    90% { transform: translate(-1.5px, 1px); }
+}
+
+@keyframes flash-bad {
+    50% {
+        background-color: var(--bad);
+        box-shadow: 0 0 14px 6px var(--bad);
+    }
+}
+
+@keyframes flash-ok {
+    50% {
+        background-color: var(--ok);
+        box-shadow: 0 0 14px 6px var(--ok);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .feedback-wrong,
+    .mode-option {
+        animation: none;
+        transition: none;
+    }
+}
+
+/* ---------- Per-look overrides (unlayered, so they win over utilities) ---------- */
+
+.pocket-only {
+    display: none;
+}
+
+[data-design='pocket'] .pocket-only {
+    display: revert;
+}
+
+[data-design='pocket'] .attract-only {
+    display: none;
+}
+
+@media (min-width: 64rem) {
+    [data-design='attract'] .home-columns {
+        flex-direction: row;
+        align-items: stretch;
+    }
+}
+
+[data-design='pocket'] .home {
+    max-width: 48rem;
+    text-align: center;
+}
+
+[data-design='pocket'] .panel {
+    box-shadow: 8px 8px 0 var(--line);
+}
+
+[data-design='pocket'] .mode-list {
+    gap: 0;
+    background-color: var(--surface);
+    border: var(--border-w) solid var(--line);
+    box-shadow: 8px 8px 0 var(--line);
+}
+
+[data-design='pocket'] .mode-option {
+    border: 0;
+    background-color: transparent;
+    transform: none;
+    box-shadow: none;
+}
+
+/* A menu cursor: on the hovered or focused row, and on the first when there is neither. */
+[data-design='pocket'] .mode-cursor {
+    visibility: hidden;
+}
+
+[data-design='pocket'] .mode-option:is(:hover, :focus-visible),
+[data-design='pocket'] .mode-list:not(:hover, :focus-within) .mode-option:first-child {
+    background-color: var(--ink);
+    color: var(--bg);
+
+    & span {
+        color: inherit;
+    }
+
+    & .mode-cursor {
+        visibility: visible;
+    }
+}
+
+[data-design='pocket'] .challenge-panel {
+    background-color: var(--challenge-fill);
+    color: var(--challenge-on);
+    border-color: var(--line);
+    box-shadow: 8px 8px 0 var(--line);
+
+    & :is(h2, p, a, span, strong) {
+        color: inherit;
+    }
+
+    & .btn-challenge {
+        background-color: var(--challenge-on);
+        color: var(--challenge-fill);
+    }
+}

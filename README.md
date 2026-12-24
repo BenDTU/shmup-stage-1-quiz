@@ -2,7 +2,7 @@
 
 A quiz to see how well you know shmup stage 1 themes.
 
-Built with Vue 3, TypeScript, Vite and Bootstrap 5.
+Built with Vue 3, TypeScript, Vite, Tailwind CSS 4, Reka UI and Lucide icons.
 
 ## How to play
 
@@ -40,6 +40,7 @@ In development, a few URLs jump straight to states that are slow to reach by han
 - `src/composables/useQuiz.ts` — the current quiz session (progress, answers, resuming).
 - `src/storage/` — everything kept in `localStorage`.
 - `src/data/` — the game list and special events.
+- `src/assets/main.css` — design tokens and shared styles. Two candidate looks exist for now (`?design=attract` or `?design=pocket`).
 
 ## Updating the game list
 

@@ -1,5 +1,5 @@
 <template>
-    <div class="ratio ratio-16x9 rounded-3 overflow-hidden">
+    <div class="relative aspect-video overflow-hidden rounded-(--radius) border-(length:--border-w) border-line bg-(--screen-bg)">
         <!-- One-time Start overlay — only shown before the user's first
          audio interaction. The iframe behind it is already playing the
          video muted (muted autoplay is permitted by every browser).
@@ -8,11 +8,11 @@
          allows Safari (and all other browsers) to enable audio. -->
         <div
             v-if="!audioUnlocked"
-            class="audio-overlay audio-placeholder rounded-3 text-center"
+            :class="overlayClass"
         >
             <button
-                class="btn btn-lg"
-                :class="daily ? 'btn-start-daily' : 'btn-outline-light'"
+                class="btn min-h-14 px-8 font-display text-2xl"
+                :class="daily ? 'border-(--challenge-bright) text-(--challenge-bright) shadow-[0_0_18px_var(--challenge-bright)] hover:bg-white/10' : 'border-current hover:bg-white/10'"
                 type="button"
                 @click="startAudio"
             >
@@ -22,30 +22,41 @@
         <!-- Spoiler overlay — shown while the answer is still hidden -->
         <div
             v-else-if="hidden"
-            class="audio-overlay audio-placeholder rounded-3 text-center"
+            :class="overlayClass"
         >
             <div
                 class="bars mb-3"
                 aria-hidden="true"
             >
-                <span /><span /><span /><span /><span />
+                <span
+                    v-for="bar in 11"
+                    :key="bar"
+                />
             </div>
-            <p class="mb-0 fw-semibold fs-5">
-                <i class="bi bi-music-note-beamed" /> Now Playing…
+            <p class="flex items-center gap-2 font-display text-xl">
+                <Music
+                    class="size-5"
+                    aria-hidden="true"
+                /> Now Playing…
             </p>
-            <p class="mb-2 text-white text-opacity-75 small">
+            <p class="mb-2 text-sm text-(--screen-muted)">
                 {{ currentQuote }}
             </p>
             <button
-                class="btn btn-outline-light btn-sm"
+                class="btn border-current text-sm hover:bg-white/10"
                 type="button"
                 @click="restartAudio"
             >
-                <i
-                    class="bi bi-arrow-counterclockwise"
+                <span
+                    class="inline-flex"
                     :class="{ 'spin-once': restartSpinning }"
                     @animationend="onRestartAnimationEnd"
-                /> Restart
+                >
+                    <RotateCcw
+                        class="size-4"
+                        aria-hidden="true"
+                    />
+                </span> Restart
             </button>
         </div>
         <!-- src is managed imperatively (onMounted + watcher + startAudio).
@@ -53,6 +64,7 @@
          persists for every question without a src reload. -->
         <iframe
             ref="iframeRef"
+            class="absolute inset-0 size-full"
             src=""
             title="Stage 1 theme"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -63,6 +75,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
+import { Music, RotateCcw } from '@lucide/vue';
 
 const props = defineProps<{
     videoId: string
@@ -77,6 +90,10 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'audioUnlocked'): void
 }>();
+
+// Covers the video while leaving the iframe underneath fully active, so autoplay=1 is honoured.
+// The screen is dark in both light and dark mode.
+const overlayClass = 'absolute inset-0 z-10 flex flex-col items-center justify-center bg-(--screen-bg) text-center text-(--screen-ink)';
 
 const iframeRef = ref<HTMLIFrameElement | null>(null);
 
@@ -188,74 +205,39 @@ function onRestartAnimationEnd() {
 }
 </script>
 
-<style scoped lang="scss">
-/* The overlay sits on top of the iframe, covering the video while
-   keeping the iframe fully active so autoplay=1 is honoured. */
-.audio-overlay {
-  z-index: 1;
-}
-
-.audio-placeholder {
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  color: #e0e0e0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
+<style scoped>
 /* Animated sound bars */
 .bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-  height: 48px;
-
-  span {
-    display: block;
-    width: 8px;
-    border-radius: 4px;
-    background: #53d8fb;
-    animation: bounce 1.2s ease-in-out infinite;
-
-    &:nth-child(1) { height: 24px; animation-delay: 0s; }
-    &:nth-child(2) { height: 40px; animation-delay: 0.15s; }
-    &:nth-child(3) { height: 32px; animation-delay: 0.3s; }
-    &:nth-child(4) { height: 48px; animation-delay: 0.1s; }
-    &:nth-child(5) { height: 20px; animation-delay: 0.25s; }
-  }
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 48px;
 }
+
+.bars span {
+    width: 8px;
+    height: 24px;
+    background: var(--screen-bar);
+    animation: bounce 1.2s ease-in-out infinite;
+}
+
+.bars span:nth-child(3n + 2) { height: 40px; animation-delay: 0.15s; }
+.bars span:nth-child(3n) { height: 32px; animation-delay: 0.3s; }
+.bars span:nth-child(4n) { height: 48px; animation-delay: 0.1s; }
+.bars span:nth-child(5n) { height: 20px; animation-delay: 0.25s; }
 
 @keyframes bounce {
-  0%, 100% { transform: scaleY(0.4); }
-  50%       { transform: scaleY(1); }
-}
-
-.btn-start-daily {
-  color: var(--bs-warning);
-  border-color: var(--bs-warning);
-  border-style: solid;
-  border-width: 1px;
-  background: transparent;
-  box-shadow: var(--daily-glow);
-  transition: box-shadow 0.2s ease;
-
-  &:hover {
-    color: var(--bs-warning);
-    background-color: var(--daily-bg-subtle-dark); // dark-mode subtle bg for the current daily accent color
-    border-color: var(--bs-warning);
-    box-shadow: var(--daily-glow-intense);
-  }
+    0%, 100% { transform: scaleY(0.4); }
+    50% { transform: scaleY(1); }
 }
 
 /* One-shot anticlockwise spin for the restart icon */
 .spin-once {
-  display: inline-block;
-  animation: spin-ccw 0.5s ease-in-out;
+    animation: spin-ccw 0.5s ease-in-out;
 }
 
 @keyframes spin-ccw {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(-360deg); }
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
 }
 </style>

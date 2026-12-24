@@ -1,31 +1,51 @@
 <template>
-    <div class="row row-cols-1 row-cols-md-2 g-2">
-        <div
-            v-for="optionId in options"
+    <div class="grid gap-3 md:grid-cols-2">
+        <button
+            v-for="(optionId, index) in options"
             :key="optionId"
-            class="col"
+            type="button"
+            class="option"
+            :class="{ 'pointer-events-none': isAnswered }"
+            :data-state="optionState(optionId)"
+            :aria-disabled="isAnswered ? 'true' : undefined"
+            @click="handleSelect($event, optionId)"
         >
-            <button
-                class="btn text-start w-100 h-100"
-                :class="[optionClass(optionId), { 'novice-option-done': isAnswered }]"
-                :aria-disabled="isAnswered ? 'true' : undefined"
-                @click="handleSelect($event, optionId)"
-            >
-                <div>{{ gameName(optionId) }}</div>
-                <div
+            <span
+                class="font-display text-xl"
+                aria-hidden="true"
+            >{{ String.fromCharCode(65 + index) }}</span>
+            <span class="flex flex-1 flex-col">
+                <span class="font-bold">{{ gameName(optionId) }}</span>
+                <span
                     v-if="isAnswered && optionId === correctId && songName"
-                    class="small opacity-75"
+                    class="text-sm text-muted"
                 >
                     {{ songName }}<template v-if="source">
                         ({{ source }} version)
                     </template>
-                </div>
-            </button>
-        </div>
+                </span>
+            </span>
+            <!-- A mark as well as a color, so right and wrong don't rely on color alone. -->
+            <template v-if="optionState(optionId) === 'correct'">
+                <Check
+                    class="size-5 shrink-0 text-ok"
+                    aria-hidden="true"
+                />
+                <span class="sr-only">Correct answer</span>
+            </template>
+            <template v-else-if="optionState(optionId) === 'wrong'">
+                <X
+                    class="size-5 shrink-0 text-bad"
+                    aria-hidden="true"
+                />
+                <span class="sr-only">Your guess</span>
+            </template>
+        </button>
     </div>
 </template>
 
 <script setup lang="ts">
+import { Check, X } from '@lucide/vue';
 import { gameName } from '../utils/gameNames';
 
 const props = defineProps<{
@@ -43,13 +63,13 @@ const emit = defineEmits<{
     'submit': [id: number, viaKeyboard: boolean]
 }>();
 
-function optionClass(optionId: number): string {
+function optionState(optionId: number): 'idle' | 'selected' | 'correct' | 'wrong' {
     if (!props.isAnswered) {
-        return optionId === props.modelValue ? 'btn-primary' : 'btn-outline-secondary';
+        return optionId === props.modelValue ? 'selected' : 'idle';
     }
-    if (optionId === props.correctId) return 'btn-success';
-    if (optionId === props.answeredId) return 'btn-danger';
-    return 'btn-outline-secondary';
+    if (optionId === props.correctId) return 'correct';
+    if (optionId === props.answeredId) return 'wrong';
+    return 'idle';
 }
 
 function handleSelect(event: MouseEvent, optionId: number) {
@@ -58,10 +78,3 @@ function handleSelect(event: MouseEvent, optionId: number) {
     emit('submit', optionId, event.detail === 0);
 }
 </script>
-
-<style scoped>
-.novice-option-done {
-    cursor: default;
-    pointer-events: none;
-}
-</style>

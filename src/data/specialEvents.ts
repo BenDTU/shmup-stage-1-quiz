@@ -4,12 +4,12 @@ import { SESSION_DATE } from '../utils/sessionDate';
 import { readString, writeString, removeItem } from '../storage/safeStorage';
 
 /**
- * The Bootstrap theme color used to reskin the daily-quiz "gold" UI (home page
- * daily buttons, quiz header, results page daily styling, etc) for an event.
- * See the `.special-event-*` classes in `src/assets/main.scss` for how each
- * color is wired up.
+ * The accent color used to reskin the daily-quiz "gold" UI (home page daily
+ * buttons, quiz header, results page daily styling, etc) for an event.
+ * See the `data-accent` rules in `src/assets/main.css` for how each color is
+ * wired up.
  */
-export type BootstrapThemeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'info' | 'light' | 'dark';
+export type AccentColor = 'blue' | 'green' | 'red' | 'cyan';
 
 /**
  * A themed override applied to the daily quiz on a specific recurring date.
@@ -38,7 +38,7 @@ export interface SpecialEvent {
     /** Rendered on the results page directly below `resultsMessage`, if set. */
     resultsExtra?: Component
     /** Recolors the usual gold "daily" theme throughout the app. Defaults to gold when omitted. */
-    themeColor?: BootstrapThemeColor
+    themeColor?: AccentColor
     /** If set, a home-page countdown ('X days until <name>!') is shown starting this many days before the event. */
     countdownDays?: number
     /** If set, a home-page 'I missed <name>!' link is shown for this many days after the event, letting a visitor opt into replaying it. */
@@ -58,7 +58,7 @@ const specialEvents: SpecialEvent[] = [
         resultsMessage: 'Happy Cirno Day! ⑨',
         dailyMessage: 'How well do you know Touhou Project?',
         resultsExtra: defineAsyncComponent(() => import('../components/specialEvents/CirnoDayResults.vue')),
-        themeColor: 'info',
+        themeColor: 'cyan',
         countdownDays: 7,
         postEventDays: 7,
     },
@@ -88,7 +88,7 @@ function daysUntilNextOccurrence(monthDay: string, sessionDate: string): number 
 export interface UpcomingEventCountdown {
     name: string
     daysUntil: number
-    themeColor?: BootstrapThemeColor
+    themeColor?: AccentColor
 }
 
 /** The nearest upcoming event whose countdown window has started, for the given session date, if any. */

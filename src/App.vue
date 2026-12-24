@@ -15,10 +15,9 @@ const { activeThemeEvent } = useActiveEvent();
 
 // Reactive so toggling an event replay on/off (see HomeView) re-themes the whole app
 // immediately, without a page reload.
-let appliedThemeClass: string | null = null;
 watchEffect(() => {
-    if (appliedThemeClass) document.documentElement.classList.remove(appliedThemeClass);
-    appliedThemeClass = activeThemeEvent.value?.themeColor ? `special-event-${activeThemeEvent.value.themeColor}` : null;
-    if (appliedThemeClass) document.documentElement.classList.add(appliedThemeClass);
+    const accent = activeThemeEvent.value?.themeColor;
+    if (accent) document.documentElement.setAttribute('data-accent', accent);
+    else document.documentElement.removeAttribute('data-accent');
 });
 </script>

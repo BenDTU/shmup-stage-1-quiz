@@ -1,174 +1,78 @@
 <template>
-    <nav class="navbar navbar-expand-md sticky-top border-bottom bg-body">
-        <div class="container">
+    <header class="sticky top-0 z-30 border-b-(length:--border-w) border-line bg-bg">
+        <nav class="mx-auto flex max-w-[72.5rem] items-center gap-6 px-4 py-2 md:px-6">
             <RouterLink
-                class="navbar-brand"
                 to="/"
-                @click="offcanvas?.hide()"
+                class="inline-flex min-h-11 items-center gap-3 font-display text-ink no-underline"
             >
-                <i
-                    class="bi bi-controller"
-                    aria-hidden="true"
-                />
-                <span class="visually-hidden">Home</span>
+                <ShipIcon class="size-6 shrink-0" />
+                <span class="uppercase">Shmup Stage 1 Quiz</span>
             </RouterLink>
 
-            <button
-                ref="togglerRef"
-                class="navbar-toggler border-0"
-                type="button"
-                :aria-expanded="isMenuOpen"
-                aria-controls="navOffcanvas"
-                aria-label="Toggle navigation"
-                @click="offcanvas?.toggle(togglerRef!)"
-            >
-                <span class="navbar-toggler-icon" />
-            </button>
+            <NavLinks class="max-md:hidden" />
 
-            <!-- Below the md breakpoint this is a slide-in panel; from md up it's the plain inline navbar. -->
-            <div
-                id="navOffcanvas"
-                ref="panelRef"
-                class="offcanvas-md offcanvas-start flex-grow-1"
-                tabindex="-1"
-                aria-labelledby="navOffcanvasLabel"
-            >
-                <div class="offcanvas-header">
-                    <h5
-                        id="navOffcanvasLabel"
-                        class="offcanvas-title"
+            <!-- Below the md breakpoint the links live in a slide-in panel. -->
+            <DialogRoot v-model:open="isMenuOpen">
+                <DialogTrigger
+                    class="ml-auto inline-flex size-11 items-center justify-center md:hidden"
+                    aria-label="Toggle navigation"
+                >
+                    <Menu aria-hidden="true" />
+                </DialogTrigger>
+                <DialogPortal>
+                    <DialogOverlay class="fixed inset-0 z-40 bg-black/60" />
+                    <DialogContent
+                        class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-4 overflow-y-auto border-r-(length:--border-w) border-line bg-bg p-4"
+                        :aria-describedby="undefined"
                     >
-                        <i
-                            class="bi bi-controller me-1"
-                            aria-hidden="true"
-                            role="presentation"
-                        />Shmup Stage 1 Quiz
-                    </h5>
-                    <button
-                        type="button"
-                        class="btn-close text-reset"
-                        aria-label="Close"
-                        data-bs-dismiss="offcanvas"
-                        data-bs-target="#navOffcanvas"
-                    />
-                </div>
-                <div class="offcanvas-body d-flex flex-column flex-md-row align-items-md-center">
-                    <ul class="navbar-nav me-auto mb-2 mb-md-0">
-                        <li class="nav-item">
-                            <RouterLink
-                                class="nav-link icon-link"
-                                :class="{ active: isPlayActive }"
-                                to="/"
-                                @click="offcanvas?.hide()"
+                        <div class="flex items-center justify-between gap-2">
+                            <DialogTitle class="font-display uppercase">
+                                Shmup Stage 1 Quiz
+                            </DialogTitle>
+                            <DialogClose
+                                class="inline-flex size-11 shrink-0 items-center justify-center"
+                                aria-label="Close"
                             >
-                                <i
-                                    class="bi bi-play-fill lh-1 d-md-none"
-                                    aria-hidden="true"
-                                />Play
-                            </RouterLink>
-                        </li>
-                        <li class="nav-item">
-                            <RouterLink
-                                class="nav-link icon-link"
-                                active-class="active"
-                                to="/song-list"
-                                @click="offcanvas?.hide()"
-                            >
-                                <i
-                                    class="bi bi-music-note-list lh-1 d-md-none"
-                                    aria-hidden="true"
-                                />Song List
-                            </RouterLink>
-                        </li>
-                    </ul>
-                    <ul class="navbar-nav mt-auto mt-md-0 align-items-md-center">
-                        <li class="nav-item">
-                            <a
-                                href="https://github.com/BenDTU/shmup-stage-1-quiz"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="nav-link icon-link"
-                                aria-label="GitHub repository"
-                            >
-                                <i
-                                    class="bi bi-github lh-1"
-                                    aria-hidden="true"
-                                />
-                                <span class="d-md-none">GitHub</span>
-                            </a>
-                        </li>
-                        <li
-                            class="d-flex align-items-center"
-                            role="presentation"
-                            aria-hidden="true"
-                        >
-                            <hr
-                                class="navbar-divider w-100 d-md-none my-2"
-                                aria-hidden="true"
-                            >
-                            <div
-                                class="navbar-divider vr d-none d-md-inline-block mx-2"
-                                aria-hidden="true"
-                            />
-                        </li>
-                        <li class="nav-item">
-                            <button
-                                type="button"
-                                class="nav-link icon-link"
-                                :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
-                                :title="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
-                                @click="toggleDark"
-                            >
-                                <i
-                                    :class="['lh-1', isDark ? 'bi bi-sun' : 'bi bi-moon']"
-                                    aria-hidden="true"
-                                />
-                                <span class="d-md-none">{{ isDark ? 'Light mode' : 'Dark mode' }}</span>
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </nav>
+                                <X aria-hidden="true" />
+                            </DialogClose>
+                        </div>
+                        <NavLinks @navigate="isMenuOpen = false" />
+                    </DialogContent>
+                </DialogPortal>
+            </DialogRoot>
+        </nav>
+    </header>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
-import Offcanvas from 'bootstrap/js/src/offcanvas.js';
-import { useDarkMode } from '../composables/useDarkMode';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { RouterLink } from 'vue-router';
+import {
+    DialogClose,
+    DialogContent,
+    DialogOverlay,
+    DialogPortal,
+    DialogRoot,
+    DialogTitle,
+    DialogTrigger,
+} from 'reka-ui';
+import { Menu, X } from '@lucide/vue';
+import NavLinks from './NavLinks.vue';
+import ShipIcon from './icons/ShipIcon.vue';
 
-const { isDark, toggleDark } = useDarkMode();
-const route = useRoute();
-const isPlayActive = computed(() => !route.path.startsWith('/song-list'));
-
-// Bootstrap's own offcanvas does the work (backdrop, focus trap, Escape, scroll lock, closing when
-// the window grows past the md breakpoint); this only mirrors its open state for aria-expanded.
-const togglerRef = ref<HTMLButtonElement | null>(null);
-const panelRef = ref<HTMLElement | null>(null);
 const isMenuOpen = ref(false);
-let offcanvas: Offcanvas | undefined;
 
-function onShow() {
-    isMenuOpen.value = true;
-}
+// The panel only exists below the md breakpoint, so close it if the window grows past that.
+let wideScreen: MediaQueryList | undefined;
 
-function onHidden() {
-    isMenuOpen.value = false;
-    togglerRef.value?.focus();
+function onWidthChange(event: MediaQueryListEvent) {
+    if (event.matches) isMenuOpen.value = false;
 }
 
 onMounted(() => {
-    const panel = panelRef.value!;
-    offcanvas = Offcanvas.getOrCreateInstance(panel);
-    panel.addEventListener('show.bs.offcanvas', onShow);
-    panel.addEventListener('hidden.bs.offcanvas', onHidden);
+    wideScreen = window.matchMedia('(min-width: 48rem)');
+    wideScreen.addEventListener('change', onWidthChange);
 });
 
-onBeforeUnmount(() => {
-    panelRef.value?.removeEventListener('show.bs.offcanvas', onShow);
-    panelRef.value?.removeEventListener('hidden.bs.offcanvas', onHidden);
-    offcanvas?.dispose();
-});
+onBeforeUnmount(() => wideScreen?.removeEventListener('change', onWidthChange));
 </script>

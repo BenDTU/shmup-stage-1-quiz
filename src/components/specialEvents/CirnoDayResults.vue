@@ -1,11 +1,12 @@
 <template>
-    <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mt-3">
+    <div class="flex flex-wrap items-center justify-center gap-2">
+        <!-- Constrained by height only so the gif keeps its natural aspect ratio. -->
         <img
             v-for="n in REPEAT"
             :key="n"
             :src="CIRNO_GIF_URL"
             alt="Cirno"
-            class="cirno-day-gif"
+            class="h-30 w-auto"
             loading="lazy"
             decoding="async"
         >
@@ -18,11 +19,3 @@
 const CIRNO_GIF_URL = 'https://media.tenor.com/h6r2C_HGamMAAAAi/cirno-touhou.gif';
 const REPEAT = 3;
 </script>
-
-<style scoped>
-/* Constrain by height only so the gif keeps its natural aspect ratio. */
-.cirno-day-gif {
-    height: 7.5rem;
-    width: auto;
-}
-</style>

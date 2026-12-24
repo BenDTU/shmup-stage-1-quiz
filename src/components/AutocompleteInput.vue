@@ -1,9 +1,9 @@
 <template>
-    <div class="position-relative">
+    <div class="relative">
         <input
             ref="inputRef"
             type="text"
-            class="form-control"
+            class="min-h-12 w-full rounded-(--radius) border-(length:--border-w) border-line bg-bg px-3 text-ink placeholder:text-muted"
             placeholder="Type to search for a game…"
             :value="inputText"
             :disabled="disabled"
@@ -11,6 +11,7 @@
             autocomplete="off"
             autocorrect="off"
             spellcheck="false"
+            aria-label="Search for a game"
             aria-haspopup="listbox"
             :aria-controls="showList ? listboxId : undefined"
             aria-autocomplete="list"
@@ -26,17 +27,17 @@
             :id="listboxId"
             role="listbox"
             tabindex="-1"
-            class="list-group position-absolute w-100 autocomplete-dropdown shadow"
+            class="absolute top-full z-20 max-h-70 w-full overflow-y-auto rounded-(--radius) border-(length:--border-w) border-line bg-surface shadow-xl"
         >
             <li
                 v-for="(item, index) in items"
                 :id="optionId(item.id)"
                 :key="item.id"
                 role="option"
-                class="list-group-item list-group-item-action"
+                class="flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5"
                 :class="{
-                    disabled: item.unavailable,
-                    highlighted: !item.unavailable && index === highlightedIndex,
+                    'pointer-events-none text-muted': item.unavailable,
+                    'bg-ink text-bg': !item.unavailable && index === highlightedIndex,
                 }"
                 :aria-selected="!item.unavailable && index === highlightedIndex"
                 :aria-disabled="item.unavailable ? true : undefined"
@@ -46,7 +47,7 @@
                 {{ item.displayName }}
                 <span
                     v-if="item.unavailable"
-                    class="ms-2 badge text-bg-secondary"
+                    class="shrink-0 rounded-(--radius) border border-current px-1.5 text-xs"
                 >
                     {{ item.unavailable }}
                 </span>
@@ -230,36 +231,3 @@ function onKeydown(event: KeyboardEvent) {
     }
 }
 </script>
-
-<style scoped lang="scss">
-.autocomplete-dropdown {
-  top: 100%;
-  z-index: 1000;
-  max-height: 280px;
-  overflow-y: auto;
-  background-color: var(--bs-body-bg);
-  border: var(--bs-list-group-border-width) solid var(--bs-list-group-border-color);
-
-  .list-group-item {
-    border-inline: none;
-  }
-
-  .list-group-item:first-child {
-    border-top: none;
-  }
-
-  .list-group-item:last-child {
-    border-bottom: none;
-  }
-}
-
-.list-group-item.highlighted {
-  color: var(--bs-list-group-action-hover-color);
-  background-color: var(--bs-list-group-action-hover-bg);
-}
-
-.list-group-item.disabled {
-  pointer-events: none;
-  opacity: 0.5;
-}
-</style>

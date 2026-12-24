@@ -1,13 +1,16 @@
 <template>
-    <p class="mb-0">
-        Time until next daily challenge:
+    <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span class="text-muted">Time until next daily challenge:</span>
         <a
             v-if="expired"
-            class="text-warning-emphasis text-decoration-underline"
+            class="text-challenge"
             href="/"
             @click.prevent="refresh"
         >Now!</a>
-        <strong v-else>{{ timeUntilNextDaily }}</strong>
+        <strong
+            v-else
+            class="font-display text-2xl font-normal"
+        >{{ timeUntilNextDaily }}</strong>
     </p>
 </template>
 
