@@ -1,9 +1,10 @@
 import { readonly, ref, watchEffect } from 'vue';
+import { readString, writeString } from '../storage/safeStorage';
 
 const STORAGE_KEY = 'shmup-quiz-dark-mode';
 
 function getInitialDark(): boolean {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = readString(STORAGE_KEY);
     if (stored !== null) return stored === 'true';
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
@@ -17,7 +18,7 @@ watchEffect(() => {
 export function useDarkMode() {
     function toggleDark() {
         isDark.value = !isDark.value;
-        localStorage.setItem(STORAGE_KEY, String(isDark.value));
+        writeString(STORAGE_KEY, String(isDark.value));
     }
 
     return { isDark: readonly(isDark), toggleDark };

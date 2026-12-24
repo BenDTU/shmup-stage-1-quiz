@@ -8,9 +8,6 @@ import {
     type PlayableSongArrangement,
 } from '../types';
 
-export { Series } from '../types';
-export type { SongEntry, SongArrangement, PlayableSongEntry, PlayableSongArrangement, GameEntry, GameListEntry, Game } from '../types';
-
 // Update videoId and startTime values with the correct YouTube video IDs and
 // timestamps for each game's stage 1 theme.
 // Keep this array sorted alphabetically by name (enforced by ESLint local/sorted-games rule).
@@ -112,7 +109,7 @@ export const gameEntries: GameEntry[] = [
         songSource: {
             songName: 'Seaside Front',
             arrangements: [
-                { source: 'Arcade', videoId: '9NpFVWZQYXk' },
+                { source: 'Arcade', videoId: 'uIqtXj2xNUM' },
                 { source: 'Mega Drive', videoId: '8ipAllxpgMs' },
                 { source: 'PC Engine', videoId: 'a31IUDPILV0' },
             ],
@@ -334,7 +331,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Alignment (Planet)',
             arrangements: [
                 { source: 'Arcade', videoId: 'Z9ZFeHa-pns' },
-                { source: 'Super Nintendo', videoId: '2ZALXraGc_A', startTime: 4, endTime: 17 },
+                { source: 'SNES', videoId: '2ZALXraGc_A', startTime: 4, endTime: 17 },
             ],
         },
     },
@@ -607,7 +604,7 @@ export const gameEntries: GameEntry[] = [
             { songName: 'Swamplands stage', videoId: '00JwDgLdAMw', startTime: 43, endTime: 145 },
             { songName: 'Underwater stage', videoId: '00JwDgLdAMw', startTime: 223, endTime: 318 },
             { songName: 'Desert stage', videoId: '00JwDgLdAMw', startTime: 319, endTime: 397 },
-            { songName: 'Jungle stage', videoId: '00JwDgLdAMw', startTime: 398, endTime: 304 },
+            { songName: 'Jungle stage', videoId: '00JwDgLdAMw', startTime: 398, endTime: 485 },
         ],
     },
     {
@@ -639,7 +636,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'First Encounter',
             arrangements: [
                 { source: 'Arcade', videoId: 'GU4z00gXU_E' },
-                { source: 'Super Nintendo', videoId: '2LLrf6Vk-Dk' },
+                { source: 'SNES', videoId: '2LLrf6Vk-Dk' },
             ],
         },
     },
@@ -915,7 +912,7 @@ export const gameEntries: GameEntry[] = [
         songSource: { songName: 'Sand Storm',
             arrangements: [
                 { source: 'Arcade', videoId: 'WXcYUbS56Ho' },
-                { source: 'Super Nintendo', videoId: 'd_w43Ew_-jI' },
+                { source: 'SNES', videoId: 'd_w43Ew_-jI' },
             ],
         },
     },
@@ -1387,11 +1384,11 @@ export const gameEntries: GameEntry[] = [
             songName: 'To Shinju Forest',
             arrangements: [
                 {
-                    source: '1.0',
+                    source: 'V1.0',
                     videoId: 'F9D-NmXX_h4',
                 },
                 {
-                    source: '1.5',
+                    source: 'V1.5',
                     videoId: '-NQDwvJqu6w',
                 },
                 {
@@ -1492,7 +1489,7 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'Q2QWtH8HPi0',
                 },
                 {
-                    source: 'Super Nintendo',
+                    source: 'SNES',
                     videoId: 'r8u0HF_wRuE',
                 },
             ],
@@ -1757,7 +1754,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Gallantry',
             arrangements: [
                 {
-                    source: 'Original',
+                    source: 'Arcade',
                     videoId: 'vaGenJ5GXxE',
                 },
                 {
@@ -1765,7 +1762,7 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'vtOHNnZKlCI',
                 },
                 {
-                    source: 'Super Nintendo',
+                    source: 'SNES',
                     videoId: 'zSqXP-ITmv8',
                 },
                 {
@@ -1783,7 +1780,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Repeated Tragedy',
             arrangements: [
                 {
-                    source: 'Original',
+                    source: 'Arcade',
                     videoId: 'zDS4EMmETsE',
                 },
                 {
@@ -2000,7 +1997,7 @@ export const gameEntries: GameEntry[] = [
             songName: 'Stage 1',
             arrangements: [
                 {
-                    source: 'Original',
+                    source: 'Arcade',
                     videoId: '4tk9RUiRplw',
                 },
                 {
@@ -2250,7 +2247,7 @@ export const gameEntries: GameEntry[] = [
         // Song has no official name, is used in different stages in Arcade / Super Nintendo
         songSource: [
             { songName: 'Stages 1, 4 & Ending', arrangements: [{ source: 'Arcade', videoId: 'Zi0fezKPdH0' }] },
-            { songName: 'Stages 1, 3 & 5', arrangements: [{ source: 'Super Nintendo', videoId: 'g3L79GW6T7s' }] },
+            { songName: 'Stages 1, 3 & 5', arrangements: [{ source: 'SNES', videoId: 'g3L79GW6T7s' }] },
         ],
     },
     {
@@ -2321,7 +2318,7 @@ export const gameEntries: GameEntry[] = [
         name: 'Super SWIV', // Super SWIV is SNES title, Firepower 2000 is US SNES title, Mega SWIV is Genesis / Mega Drive title
         alias: ['Firepower 2000', 'Mega SWIV'],
         songSource: [
-            { songName: 'Stage 1', arrangements: [{ source: 'Super Nintendo', videoId: 't5IEOuoVOYo' }] },
+            { songName: 'Stage 1', arrangements: [{ source: 'SNES', videoId: 't5IEOuoVOYo' }] },
             { songName: 'Stage 1 & 6', arrangements: [{ source: 'Mega Drive', videoId: 'fSoAOxs5ZCk' }] },
         ],
     },
@@ -2739,7 +2736,7 @@ export const gameEntries: GameEntry[] = [
                     videoId: 'DZnMcxaTI5Q',
                 },
                 {
-                    source: 'Super Nintendo',
+                    source: 'SNES',
                     videoId: 'zSFm_EaLRmQ',
                 },
             ],
@@ -2944,6 +2941,18 @@ export const games: GameEntryWithId[] = gameEntries
     .map(toPlayableGameEntry)
     .filter((entry): entry is Omit<GameEntryWithId, 'id'> => entry !== undefined)
     .map((entry, index) => ({ ...entry, id: index + 1 }));
+
+const gamesById: ReadonlyMap<number, GameEntryWithId> = new Map(games.map((game) => [game.id, game]));
+
+export function findGame(id: number): GameEntryWithId | undefined {
+    return gamesById.get(id);
+}
+
+/** A game's alternative names as an array (the data allows either a single string or several). */
+export function aliasesOf(game: { alias?: string | string[] }): string[] {
+    if (!game.alias) return [];
+    return Array.isArray(game.alias) ? game.alias : [game.alias];
+}
 
 export const totalShmups: number = games.length;
 

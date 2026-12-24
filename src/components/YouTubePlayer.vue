@@ -145,7 +145,9 @@ onMounted(() => {
 // • If audio is already unlocked, use loadVideoById so the same player
 //   instance (and its user-activation state) is reused — no src reload.
 // • Otherwise reload the iframe for a fresh muted-autoplay start.
-watch(() => props.videoId, () => {
+// Watching the start/end times as well as the video means two consecutive questions that share
+// a video but start at different points still seek to the right place.
+watch(() => [props.videoId, props.startTime, props.endTime], () => {
     clearStopTimer();
     if (audioUnlocked.value) {
         sendCommand('loadVideoById', [props.videoId, props.startTime ?? 0]);
