@@ -11,6 +11,7 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "eslint .",
+    "report:licensed": "node scripts/licensed-content-report.mjs",
     "test": "vitest run",
     "test:offline": "vitest run --exclude src/data/__tests__/games.test.ts"
   },
